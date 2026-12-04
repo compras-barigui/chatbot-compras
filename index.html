@@ -25,10 +25,10 @@ body{font-family:Inter,system-ui,sans-serif;color:var(--txt);display:flex;backgr
 .rodape{margin-top:auto;font-size:12.5px;opacity:.6;padding-top:20px;position:relative;z-index:1}
 /* lado direito */
 .chat{flex:1;display:flex;flex-direction:column;min-width:0;height:100vh}
-.topo{display:flex;align-items:center;gap:10px;padding:20px 44px;border-bottom:1px solid var(--borda);font-weight:600;font-size:15px}
+.topo{display:flex;align-items:center;gap:10px;padding:20px 44px;background:#e9edf9;border-bottom:1px solid #d5dcf2;font-weight:600;font-size:15px}
 .topo .on{width:9px;height:9px;border-radius:50%;background:#22c55e}
 .topo .logo-mini{display:none}
-.nova{all:unset;cursor:pointer;white-space:nowrap;margin-left:auto;font-weight:500;font-size:13.5px;color:var(--azul);border:1px solid #c7cdf0;border-radius:9px;padding:8px 14px}
+.nova{all:unset;cursor:pointer;white-space:nowrap;margin-left:auto;font-weight:500;font-size:13.5px;color:var(--azul);background:#fff;border:1px solid #c7cdf0;border-radius:9px;padding:8px 14px}
 .nova:hover{background:var(--claro)}
 #msgs{flex:1;overflow-y:auto;padding:32px 44px;display:flex;flex-direction:column;gap:18px}
 .vazio{margin:auto;text-align:center;color:var(--cinza);font-size:15px;line-height:1.6;max-width:360px}
@@ -43,9 +43,9 @@ body{font-family:Inter,system-ui,sans-serif;color:var(--txt);display:flex;backgr
 .digitando{display:flex;gap:5px;padding:6px 2px}.digitando i{width:8px;height:8px;border-radius:50%;background:#9aa5e0;animation:pula 1s infinite}
 .digitando i:nth-child(2){animation-delay:.15s}.digitando i:nth-child(3){animation-delay:.3s}
 @keyframes pula{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
-.entrada{padding:16px 44px 22px;border-top:1px solid var(--borda)}
+.entrada{padding:16px 44px 22px;background:#e9edf9;border-top:1px solid #d5dcf2}
 form{display:flex;gap:10px;align-items:flex-end}
-textarea{flex:1;resize:none;border:1px solid transparent;background:#f4f5f7;border-radius:13px;padding:14px 18px;font:inherit;font-size:15px;max-height:160px;outline:none}
+textarea{flex:1;resize:none;border:1px solid transparent;background:#fff;border-radius:13px;padding:14px 18px;font:inherit;font-size:15px;max-height:160px;outline:none}
 textarea:focus{border-color:#c7cdf0;background:#fff}
 .enviar{all:unset;cursor:pointer;background:var(--azul);color:#fff;border-radius:13px;width:52px;height:50px;display:grid;place-items:center;font-size:18px;flex:none}
 .enviar:hover{background:var(--azul2)}.enviar:disabled{opacity:.5;cursor:default}
@@ -71,7 +71,7 @@ textarea:focus{border-color:#c7cdf0;background:#fff}
   .topo .on{display:none}
   .so-pc{display:none}
   .topo span{white-space:nowrap}
-  .nova{color:#fff;border-color:rgba(255,255,255,.35)}
+  .nova{color:#fff;background:transparent;border-color:rgba(255,255,255,.35)}
   .nova:hover{background:rgba(255,255,255,.1)}
   #msgs{padding:18px 16px}
   .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 0;scrollbar-width:none}
