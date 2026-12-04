@@ -108,6 +108,7 @@ function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 // transforma o texto da resposta (negrito, listas) em HTML
 function formata(txt) {
   // tira as marcas internas ([[ESCOLHA]], [[PASSO 1/4]]) e um pedaço de marca ainda chegando
+  txt = txt.replace(/\[\[\s*TUTORIAL\s*:\s*([a-z-]+)\s*\]\]/gi, "\n*(ofereceu o tutorial: $1)*")
   txt = txt.replace(/\[\[[^\]]*\]\]/g, "").replace(/\[\[[^\]]*$/, "").replace(/\[$/, "");
   // print no meio da frase: joga para uma linha própria
   txt = txt.replace(/!\s*\[([^\]]*)\]\s*\(\s*(img\/[a-z0-9-]+\.(?:png|jpg))\s*\)/g, "\n![$1]($2)\n");
