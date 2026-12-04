@@ -16,6 +16,15 @@ header .logo{height:34px}
 header button{all:unset;cursor:pointer;margin-left:auto;font-size:13.5px;border:1px solid rgba(255,255,255,.35);border-radius:9px;padding:7px 13px;font-weight:500}
 main{flex:1;display:flex;min-height:0}
 .lista{width:360px;border-right:1px solid #c3cbea;display:flex;flex-direction:column;background:var(--claro)}
+.abas{display:flex;gap:6px;margin:14px 14px 0}
+.abas button{all:unset;cursor:pointer;flex:1;text-align:center;padding:9px 0;border-radius:9px;font-size:14px;font-weight:600;color:var(--azul);background:#fff;border:1px solid #c7cdf0}
+.abas button.on{background:var(--azul);color:#fff;border-color:var(--azul)}
+.aviso{font-size:12.5px;color:var(--cinza);margin:10px 16px 0}
+.it small.lx{color:#c2410c}
+.barraq{height:6px;border-radius:3px;background:#e1e5f3;margin-top:6px;overflow:hidden}.barraq i{display:block;height:100%;background:var(--amarelo)}
+.periodo{display:flex;gap:6px;margin:12px 14px 0;flex-wrap:wrap}.periodo button{all:unset;cursor:pointer;font-size:12.5px;padding:5px 10px;border-radius:20px;border:1px solid #c7cdf0;color:var(--azul);background:#fff}.periodo button.on{background:var(--azul);color:#fff}
+.ex{border-bottom:1px solid #eef0f7;padding:10px 0;font-size:15px}.ex small{display:block;color:var(--cinza);font-size:12px;margin-top:2px}
+.abas button{font-size:13px}
 .lista input{margin:14px;padding:11px 14px;border:1px solid #c7cdf0;border-radius:10px;font:inherit;font-size:14px;outline:none}
 #itens{overflow-y:auto;flex:1}
 .it{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;padding:12px 16px;border-bottom:1px solid #e1e5f3}
@@ -59,7 +68,7 @@ main{flex:1;display:flex;min-height:0}
 <script>
 const MEIO_DE_CAMPO = "https://chatbot-compras.juliano-polidoro.workers.dev";
 const main = document.getElementById("main");
-let senhaAdm = "", lista = [];
+let senhaAdm = "", lista = [], modo = "", dias = 30, faq = null;
 try { senhaAdm = localStorage.getItem("senhaAdm") || ""; } catch {}
 
 function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
@@ -99,7 +108,8 @@ async function api(q) {
 }
 async function entra() {
   try {
-    lista = await api("");
+    if (modo === "faq") { faq = await api("?faq=1&dias=" + dias); try { localStorage.setItem("senhaAdm", senhaAdm); } catch {} return telaFaq(); }
+    lista = await api(modo ? "?lixeira=1" : "");
     try { localStorage.setItem("senhaAdm", senhaAdm); } catch {}
     tela();
   } catch (e) {
@@ -108,17 +118,49 @@ async function entra() {
   }
 }
 function tela() {
-  main.innerHTML = '<div class="lista"><input id="busca" placeholder="Buscar por nome ou pergunta..."><div id="itens"></div></div><div class="ver"><div id="conv"><div class="vazio">Escolha um histórico na lista.</div></div></div>';
+  main.classList.remove("abriu");
+  main.innerHTML = '<div class="lista"><div class="abas"><button id="abaH">Histórico</button><button id="abaL">🗑 Lixeira</button><button id="abaF">⭐ Frequentes</button></div>'
+    + '<div class="aviso">' + (modo ? "Conversas que saíram dos 15 mais recentes. São apagadas de vez 7 dias depois de entrar aqui." : "As 15 conversas mais recentes. As mais antigas vão para a lixeira.") + '</div>'
+    + '<input id="busca" placeholder="Buscar por nome ou pergunta..."><div id="itens"></div></div><div class="ver"><div id="conv"><div class="vazio">Escolha um histórico na lista.</div></div></div>';
+  document.getElementById(modo ? "abaL" : "abaH").classList.add("on");
+  document.getElementById("abaH").onclick = () => { modo = ""; entra(); };
+  document.getElementById("abaL").onclick = () => { modo = "lixeira"; entra(); };
+  document.getElementById("abaF").onclick = () => { modo = "faq"; entra(); };
   document.getElementById("busca").oninput = e => desenha(e.target.value);
   desenha("");
+}
+function telaFaq() {
+  main.classList.remove("abriu");
+  const per = [[7, "7 dias"], [30, "30 dias"], [90, "90 dias"], [0, "Tudo"]];
+  main.innerHTML = '<div class="lista"><div class="abas"><button id="abaH">Histórico</button><button id="abaL">🗑 Lixeira</button><button id="abaF" class="on">⭐ Frequentes</button></div>'
+    + '<div class="aviso">Assuntos mais perguntados (' + faq.total + ' pergunta(s) no período). Clique para ver as perguntas.</div>'
+    + '<div class="periodo">' + per.map(([d, t]) => '<button data-d="' + d + '"' + (d === dias ? ' class="on"' : "") + ">" + t + "</button>").join("") + "</div>"
+    + '<div id="itens" style="margin-top:10px"></div></div><div class="ver"><div id="conv"><div class="vazio">Escolha um assunto na lista.</div></div></div>';
+  document.getElementById("abaH").onclick = () => { modo = ""; entra(); };
+  document.getElementById("abaL").onclick = () => { modo = "lixeira"; entra(); };
+  document.querySelectorAll(".periodo button").forEach(b => b.onclick = () => { dias = +b.dataset.d; entra(); });
+  const itens = document.getElementById("itens"), max = faq.assuntos[0]?.total || 1;
+  if (!faq.assuntos.length) itens.innerHTML = '<div class="vazio" style="padding:20px">Ainda não há perguntas registradas.</div>';
+  faq.assuntos.forEach((a, i) => {
+    const b = document.createElement("button"); b.className = "it";
+    b.innerHTML = '<b><span class="n">' + (i + 1) + "º</span>" + esc(a.assunto) + "</b><small>" + a.total + " pergunta(s) · última em " + dataBR(a.ultima) + '</small><div class="barraq"><i style="width:' + Math.round(a.total / max * 100) + '%"></i></div>';
+    b.onclick = () => {
+      document.querySelectorAll(".it").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); main.classList.add("abriu");
+      document.querySelector(".ver").innerHTML = '<div class="cab"><button class="voltar" id="voltar">← Voltar</button><b>' + esc(a.assunto) + "</b>" + a.total + " pergunta(s) no período · mostrando as " + a.exemplos.length + ' mais recentes</div><div id="conv" style="display:block"></div>';
+      document.getElementById("voltar").onclick = () => main.classList.remove("abriu");
+      document.getElementById("conv").innerHTML = a.exemplos.map(e => '<div class="ex">' + esc(e.pergunta) + "<small>" + dataBR(e.data) + "</small></div>").join("");
+    };
+    itens.appendChild(b);
+  });
 }
 function desenha(filtro) {
   const f = filtro.toLowerCase(), itens = document.getElementById("itens"); itens.innerHTML = "";
   const vis = lista.filter(c => !f || (c.nome + " " + (c.primeira || "")).toLowerCase().includes(f));
-  if (!vis.length) itens.innerHTML = '<div class="vazio" style="padding:20px">Nenhuma conversa ainda.</div>';
+  if (!vis.length) itens.innerHTML = '<div class="vazio" style="padding:20px">' + (modo ? "A lixeira está vazia." : "Nenhuma conversa ainda.") + "</div>";
   for (const c of vis) {
     const b = document.createElement("button"); b.className = "it";
-    b.innerHTML = '<b><span class="n">' + num(c.num) + "</span>" + esc(c.nome || "") + "</b><small>" + dataBR(c.inicio) + " · " + c.qtd + " pergunta(s)</small><small>" + esc(c.primeira || "") + "</small>";
+    b.innerHTML = '<b><span class="n">' + num(c.num) + "</span>" + esc(c.nome || "") + "</b><small>" + dataBR(c.inicio) + " · " + c.qtd + " pergunta(s)</small><small>" + esc(c.primeira || "") + "</small>"
+      + (c.lixeira ? '<small class="lx">Apagada de vez em ' + Math.max(0, Math.ceil((new Date(c.lixeira).getTime() + 7 * 864e5 - Date.now()) / 864e5)) + " dia(s)</small>" : "");
     b.onclick = () => { document.querySelectorAll(".it").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); abre(c.num); };
     itens.appendChild(b);
   }
