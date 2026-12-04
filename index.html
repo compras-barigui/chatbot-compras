@@ -97,7 +97,7 @@ textarea:focus{border-color:#c7cdf0;background:#fff}
   <p>Respondo na hora dúvidas sobre a Base-B, cadastro de itens, compradores e prazos de compra.</p>
   <div class="titulo">Perguntas rápidas</div>
   <div id="rapidas"></div>
-  <div class="rodape">Respostas geradas por IA. Em caso de dúvida, confirme com o time de Compras.</div>
+  <div class="rodape">Respostas geradas por IA. Em caso de dúvida, confirme com o time de Compras. As conversas são registradas para melhorar o atendimento.</div>
 </aside>
 <main class="chat">
   <div class="topo">
@@ -130,6 +130,10 @@ const RAPIDAS = [
 
 const msgs = document.getElementById("msgs"), f = document.getElementById("f"), t = document.getElementById("t"), btn = document.getElementById("btn");
 let historico = [], ocupado = false, senha = "";
+// nome da pessoa (pedido antes da 1ª resposta) e número da conversa para o histórico
+let nome = "", esperandoNome = false, pendente = "", conversa = novoId();
+function novoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function falaBot(html) { const { balao, hora: h } = doBot(); balao.innerHTML = html; h.textContent = hora(); rola(); }
 try { senha = localStorage.getItem("senha") || ""; } catch {}
 
 // monta os botões de perguntas rápidas (lado esquerdo e celular)
@@ -147,6 +151,8 @@ function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 function formata(txt) {
   // tira as marcas internas ([[ESCOLHA]], [[PASSO 1/4]]) e um pedaço de marca ainda chegando
   txt = txt.replace(/\[\[[^\]]*\]\]/g, "").replace(/\[\[[^\]]*$/, "").replace(/\[$/, "");
+  // print no meio da frase: joga para uma linha própria
+  txt = txt.replace(/!\s*\[([^\]]*)\]\s*\(\s*(img\/[a-z0-9-]+\.(?:png|jpg))\s*\)/g, "\n![$1]($2)\n");
   const linhas = esc(txt).split("\n"); let html = "", lista = null;
   const inline = s => s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*]+)\*/g, "$1<i>$2</i>");
   for (const l of linhas) {
@@ -213,12 +219,31 @@ function rola() { msgs.scrollTop = msgs.scrollHeight; }
 
 async function pergunta(texto) {
   texto = texto.trim(); if (!texto || ocupado) return;
+  // antes da primeira resposta, pede nome e sobrenome
+  if (!nome) {
+    t.value = ""; ajusta(); minha(texto);
+    if (!esperandoNome) {
+      pendente = texto; esperandoNome = true;
+      falaBot("<p>Antes de começarmos, por favor, me informe seu <b>nome e sobrenome</b>.</p>"); return;
+    }
+    const partes = texto.replace(/[^\p{L}\s'-]/gu, " ").trim().split(/\s+/).filter(Boolean);
+    if (partes.length < 2) { falaBot("<p>Pode me informar o <b>nome e o sobrenome</b>? Exemplo: Maria Souza.</p>"); return; }
+    nome = partes.map(p => p[0].toUpperCase() + p.slice(1).toLowerCase()).join(" "); esperandoNome = false;
+    falaBot("<p>Obrigado, " + esc(nome.split(" ")[0]) + "! Vou responder sua dúvida.</p>");
+    const q = pendente; pendente = ""; msgs.querySelectorAll(".acoes").forEach(a => a.remove());
+    historico.push({ role: "user", content: q, hora: new Date().toISOString() });
+    return responde(q);
+  }
   ocupado = true; btn.disabled = true; t.value = ""; ajusta();
   msgs.querySelectorAll(".acoes").forEach(a => a.remove());
-  minha(texto); historico.push({ role: "user", content: texto });
+  minha(texto); historico.push({ role: "user", content: texto, hora: new Date().toISOString() });
+  return responde(texto);
+}
+async function responde(texto) {
+  ocupado = true; btn.disabled = true;
   const { balao, hora: h } = doBot(); let resposta = "", pronto = false;
   try {
-    const r = await fetch(MEIO_DE_CAMPO, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mensagens: historico, senha }) });
+    const r = await fetch(MEIO_DE_CAMPO, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mensagens: historico, senha, nome, conversa }) });
     if (r.status === 401) {
       senha = prompt("Senha de acesso:") || ""; try { localStorage.setItem("senha", senha); } catch {}
       historico.pop(); balao.innerHTML = "<p>Senha registrada. Envie a pergunta de novo.</p>"; return;
@@ -244,7 +269,7 @@ function ajusta() { t.style.height = "auto"; t.style.height = Math.min(t.scrollH
 t.addEventListener("input", ajusta);
 t.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); pergunta(t.value); } });
 f.onsubmit = e => { e.preventDefault(); pergunta(t.value); };
-document.getElementById("nova").onclick = () => { if (ocupado) return; historico = []; barra.classList.remove("on"); vazio(); t.focus(); };
+document.getElementById("nova").onclick = () => { if (ocupado) return; historico = []; conversa = novoId(); barra.classList.remove("on"); vazio(); t.focus(); };
 vazio();
 </script>
 </body>
