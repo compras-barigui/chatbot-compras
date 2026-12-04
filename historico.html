@@ -21,6 +21,8 @@ main{flex:1;display:flex;min-height:0}
 .abas button.on{background:var(--azul);color:#fff;border-color:var(--azul)}
 .aviso{font-size:12.5px;color:var(--cinza);margin:10px 16px 0}
 .it small.lx{color:#c2410c}
+.exc{all:unset;cursor:pointer;color:#c2410c;font-weight:700;font-size:12px;margin-left:8px;white-space:nowrap}.exc:hover{text-decoration:underline}
+.it .lixo{position:absolute;right:10px;top:10px;font-size:14px;opacity:.45;cursor:pointer;padding:2px 4px;border-radius:6px}.it .lixo:hover{opacity:1;background:#fde7dd}.it.del{position:relative;padding-right:34px}
 .barraq{height:6px;border-radius:3px;background:#e1e5f3;margin-top:6px;overflow:hidden}.barraq i{display:block;height:100%;background:var(--amarelo)}
 .periodo{display:flex;gap:6px;margin:12px 14px 0;flex-wrap:wrap}.periodo button{all:unset;cursor:pointer;font-size:12.5px;padding:5px 10px;border-radius:20px;border:1px solid #c7cdf0;color:var(--azul);background:#fff}.periodo button.on{background:var(--azul);color:#fff}
 .ex{border-bottom:1px solid #eef0f7;padding:10px 0;font-size:15px}.ex small{display:block;color:var(--cinza);font-size:12px;margin-top:2px}
@@ -170,13 +172,15 @@ async function entra() {
 function tela() {
   main.classList.remove("abriu");
   main.innerHTML = '<div class="lista"><div class="abas"><button id="abaH">Histórico</button><button id="abaL">🗑 Lixeira</button><button id="abaF">⭐ Frequentes</button><button id="abaS">🙋 Suporte</button><button id="abaP">🧠 Aprendizados</button></div>'
-    + '<div class="aviso">' + (modo ? "Conversas que saíram dos 15 mais recentes. São apagadas de vez 7 dias depois de entrar aqui." : "As 15 conversas mais recentes. As mais antigas vão para a lixeira.") + '</div>'
+    + '<div class="aviso">' + (modo ? "Conversas excluídas ou que saíram das 15 mais recentes. São apagadas de vez 7 dias depois de entrar aqui." : "As 15 conversas mais recentes. As mais antigas vão para a lixeira.")
+    + (lista.length ? '<button class="exc" id="excTudo">' + (modo ? "Esvaziar lixeira" : "🗑 Excluir tudo") + "</button>" : "") + '</div>'
     + '<input id="busca" placeholder="Buscar por nome ou pergunta..."><div id="itens"></div></div><div class="ver"><div id="conv"><div class="vazio">Escolha um histórico na lista.</div></div></div>';
   document.getElementById(modo ? "abaL" : "abaH").classList.add("on");
   document.getElementById("abaH").onclick = () => { modo = ""; entra(); };
   document.getElementById("abaL").onclick = () => { modo = "lixeira"; entra(); };
   document.getElementById("abaF").onclick = () => { modo = "faq"; entra(); };
   document.getElementById("busca").oninput = e => desenha(e.target.value);
+  const et = document.getElementById("excTudo"); if (et) et.onclick = () => exclui(null);
   desenha("");
 }
 function telaFaq() {
@@ -208,20 +212,36 @@ function desenha(filtro) {
   const vis = lista.filter(c => !f || (c.nome + " " + (c.primeira || "")).toLowerCase().includes(f));
   if (!vis.length) itens.innerHTML = '<div class="vazio" style="padding:20px">' + (modo ? "A lixeira está vazia." : "Nenhuma conversa ainda.") + "</div>";
   for (const c of vis) {
-    const b = document.createElement("button"); b.className = "it";
-    b.innerHTML = '<b><span class="n">' + num(c.num) + "</span>" + esc(c.nome || "") + "</b><small>" + dataBR(c.inicio) + " · " + c.qtd + " pergunta(s)</small><small>" + esc(c.primeira || "") + "</small>"
+    const b = document.createElement("button"); b.className = "it del";
+    b.innerHTML = '<span class="lixo" title="' + (modo ? "Apagar de vez" : "Excluir (vai para a lixeira)") + '">🗑</span><b><span class="n">' + num(c.num) + "</span>" + esc(c.nome || "") + "</b><small>" + dataBR(c.inicio) + " · " + c.qtd + " pergunta(s)</small><small>" + esc(c.primeira || "") + "</small>"
       + (c.lixeira ? '<small class="lx">Apagada de vez em ' + Math.max(0, Math.ceil((new Date(c.lixeira).getTime() + 7 * 864e5 - Date.now()) / 864e5)) + " dia(s)</small>" : "");
-    b.onclick = () => { document.querySelectorAll(".it").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); abre(c.num); };
+    b.onclick = e => { if (e.target.closest(".lixo")) return exclui(c.num); document.querySelectorAll(".it").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); abre(c.num); };
     itens.appendChild(b);
   }
+}
+// excluir: no Histórico vai para a lixeira (some de vez em 7 dias); na Lixeira apaga na hora
+async function exclui(n) {
+  const lx = !!modo, msg = n
+    ? (lx ? "Apagar de vez o " + num(n) + "? Não dá para desfazer." : "Excluir o " + num(n) + "? Ele vai para a lixeira e some de vez em 7 dias.")
+    : (lx ? "Esvaziar a lixeira? Todas as conversas dela são apagadas de vez. Não dá para desfazer." : "Excluir TODAS as conversas do histórico? Elas vão para a lixeira e somem de vez em 7 dias.");
+  if (!confirm(msg)) return;
+  try {
+    if (senhaAdm && expirou()) { bloqueia(); return; }
+    const r = await fetch(MEIO_DE_CAMPO + "/historico", { method: "POST", headers: { "Content-Type": "application/json", "x-admin": senhaAdm },
+      body: JSON.stringify({ acao: n ? (lx ? "apagar" : "lixeira") : (lx ? "esvaziar" : "lixeira_tudo"), num: n }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.erro || ("Erro " + r.status));
+    await entra();
+  } catch (e) { alert("Não consegui excluir: " + e.message); }
 }
 async function abre(n) {
   const ver = document.querySelector(".ver"); main.classList.add("abriu");
   ver.innerHTML = '<div id="conv"><div class="vazio">Carregando...</div></div>';
   try {
     const c = await api("?num=" + n);
-    ver.innerHTML = '<div class="cab"><button class="voltar" id="voltar">← Voltar</button><b>' + num(c.num) + " · " + esc(c.nome || "") + "</b>Início: " + dataBR(c.inicio) + " · Última mensagem: " + dataBR(c.atualizado) + " · " + c.qtd + ' pergunta(s)</div><div id="conv"></div>';
+    ver.innerHTML = '<div class="cab"><button class="voltar" id="voltar">← Voltar</button><b>' + num(c.num) + " · " + esc(c.nome || "") + "</b>Início: " + dataBR(c.inicio) + " · Última mensagem: " + dataBR(c.atualizado) + " · " + c.qtd + ' pergunta(s)<button class="exc" id="excUma">' + (c.lixeira ? "Apagar de vez" : "🗑 Excluir") + '</button></div><div id="conv"></div>';
     document.getElementById("voltar").onclick = () => main.classList.remove("abriu");
+    document.getElementById("excUma").onclick = () => exclui(c.num);
     const conv = document.getElementById("conv");
     for (const m of c.mensagens) {
       if (m.role === "user") conv.insertAdjacentHTML("beforeend", '<div class="eu">' + (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(m.imagem || "") ? '<img class="anx" src="' + m.imagem + '">' : "") + esc(m.content) + "</div>");
