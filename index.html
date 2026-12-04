@@ -347,6 +347,32 @@ const TUTORIAIS = {
     ["Se a nota trouxer, informe o **valor e o tipo de frete** (transportadora fica em branco). Em **Pagamento**, informe a condição combinada.", ["Frete e pagamento", "regularizacao-4-frete-pagamento.png"]],
     ["Volte ao topo e clique em **Enviar**. Depois vêm as aprovações (gestor do centro de custo, Gerente de Suprimentos e Diretor de Operações, e conforme o valor Diretor Comercial e VP). Só com o pedido **aceito** a nota pode ser lançada em Documentos de Entrada.", ["Enviar", "regularizacao-5-enviar.png"]],
   ]},
+  "contrato": { titulo: "Lançar um pedido do tipo contrato", passos: [
+    ["É para contrato de **preço variável**, quando o valor ou o prazo muda a cada vez. O pedido passa pela aprovação do gerente do centro de custo. Em **Compras**, clique em **Pedidos** no menu lateral.", ["Menu Pedidos", "pedidos-1-menu.png"]],
+    ["Clique em **Adicionar Pedido**.", ["Adicionar Pedido", "pedidos-2-adicionar.png"]],
+    ["No bloco **Geral**, o tipo é **Contrato** (para quem tem perfil de solicitante, já vem fixo). Escolha a **filial**, o **contrato** e escreva a descrição. Só aparecem contratos **Em vigência**: vencidos ou em aprovação não aparecem.", ["Tipo, filial e contrato", "contrato-1-geral.png"]],
+    ["Em **Campos Personalizados**, escolha **Compra Padrão**. O fornecedor já vem preenchido.", ["Campos Personalizados", "contrato-2-campos.png"]],
+    ["O endereço vem sozinho pela filial. Clique em **Condições Comerciais**, marque o serviço do contrato e clique em **Confirmar**.", ["Condições Comerciais", "contrato-3-condicoes.png"]],
+    ["Preencha **quantidade** e **preço**. Nos **3 pontinhos** do item, clique em **Editar** e informe o **centro de custo** e a **conta contábil**.", ["Editar o item", "contrato-4-itens.png"]],
+    ["Mais abaixo, preencha a **forma de pagamento** e, se precisar, as observações.", ["Pagamento", "contrato-5-pagamento.png"]],
+    ["Volte ao topo e clique em **Enviar**. \"Salvar Rascunho\" deixa o pedido parado com você, sem ir para aprovação.", ["Enviar", "contrato-6-enviar.png"]],
+  ]},
+  "medicao": { titulo: "Ver as medições de um contrato de preço fixo", passos: [
+    ["Contrato de **preço fixo com medições** não precisa de pedido: as medições geram os pedidos sozinhas, nas datas programadas. Para consultar, em **Compras**, abra **Gestão de Contratos > Contratos**.", ["Gestão de Contratos", "medicao-1-menu.png"]],
+    ["Pesquise o contrato pelo **código** ou pela **descrição** (ou use **Mais Filtros**: fornecedor, filial e outros). Nos **3 pontinhos** do contrato, clique em **Editar**.", ["Achar o contrato", "medicao-2-buscar.png"]],
+    ["Abra a aba **Medição** e clique em **Medições de faturamento**.", ["Aba Medição", "medicao-3-aba.png"]],
+    ["Veja as colunas **Faturamento** e **Limite de Faturamento**: elas mostram o período em que a nota fiscal pode ser recebida.", ["Datas de faturamento", "medicao-4-datas.png"]],
+    ["Na aba **Pedidos**, no topo, está o **código do pedido** de cada medição. É com ele que a nota é lançada no módulo **Estoque**, em Documentos de Entrada.", ["Código do pedido", "medicao-5-pedido.png"]],
+  ]},
+  "perfil": { titulo: "Corrigir o nome que aparece no sistema", passos: [
+    ["Se o sistema mostra só o seu primeiro nome, é porque o sobrenome está num campo separado. Só você consegue corrigir (os administradores não têm permissão). Na tela inicial, clique no **ícone do seu perfil**, no canto superior direito.", ["Ícone do perfil", "perfil-1-icone.png"]],
+    ["Clique em **Ver Perfil**.", ["Ver Perfil", "perfil-2-ver-perfil.png"]],
+    ["**Apague** o que está no campo **Sobrenome**. No campo **Nome**, escreva o **nome completo** (nome e sobrenomes) e clique em **Salvar**.", ["Nome completo", "perfil-3-nome.png"]],
+  ]},
+  "modulos": { titulo: "Trocar de módulo (Compras, Estoque)", passos: [
+    ["Clique no **logo**, no canto superior esquerdo, ou no ícone de **quadradinhos** da barra de cima. Aparecem os módulos que você tem permissão para usar.", ["Tela de módulos", "modulos-1-tela.png"]],
+    ["Clique em **Acesse** no módulo que precisa. **Compras**: solicitações, pedidos, catálogo e aprovações. **Estoque**: lançar e consultar notas fiscais (Documentos de Entrada). Se um módulo não aparecer, você não tem acesso a ele: o caminho é pedir a liberação por chamado a Suprimentos."],
+  ]},
 };
 
 let tutAtual = null; // tutorial que está aberto no passo a passo
