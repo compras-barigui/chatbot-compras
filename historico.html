@@ -53,6 +53,19 @@ main{flex:1;display:flex;min-height:0}
   .voltar{display:inline-block;all:unset;cursor:pointer;color:var(--azul);font-weight:600;margin-bottom:6px}
   .cab,#conv{padding-left:16px;padding-right:16px}
 }
+.abas{flex-wrap:wrap}.abas button{flex:1 1 30%}
+.form{padding:22px 28px;display:flex;flex-direction:column;gap:10px;max-width:560px;overflow-y:auto}
+.form h3{margin:4px 0 2px;font-size:17px}.form p{margin:0;color:var(--cinza);font-size:13.5px}
+.form label{font-size:13px;font-weight:600}
+.form input,.form textarea{font:inherit;font-size:14px;border:1px solid #c7cdf0;border-radius:10px;padding:9px 12px;background:#fff}
+.form .lin{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.form .bt{all:unset;cursor:pointer;border-radius:10px;padding:9px 16px;font-weight:600;font-size:14px;border:1px solid #c7cdf0;color:var(--azul);background:#fff}
+.form .bt.forte{background:var(--azul);color:#fff;border-color:var(--azul)}.form .bt.ruim{color:#b91c1c;border-color:#f3c2c2}
+.form .ok{color:#166534;font-size:13.5px;min-height:18px}.form .er{color:#b91c1c;font-size:13.5px;min-height:18px}
+.fotoP{width:72px;height:72px;border-radius:50%;background:#e8ebfa center/cover no-repeat;border:1px solid #c7cdf0;display:grid;place-items:center;font-weight:800;color:var(--azul)}
+.it .mini{width:30px;height:30px;border-radius:50%;background:#e8ebfa center/cover no-repeat;float:left;margin-right:10px;display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--azul)}
+.status{font-size:13px;background:#fff;border:1px solid #e1e5f3;border-radius:10px;padding:10px 12px;line-height:1.7}
+.eu img.anx{display:block;max-width:240px;border-radius:8px;margin-bottom:6px}
 /* tela cheia sem rolar a página (todas as resoluções e zoom de 20% a 300%) */
 html,body{overflow:hidden}
 body{height:100vh;height:100dvh}
@@ -143,6 +156,8 @@ async function api(q) {
 }
 async function entra() {
   try {
+    if (modo === "suporte") { await telaSuporte(); guardaSenha(); return; }
+    if (modo === "aprend") { await telaAprend(); guardaSenha(); return; }
     if (modo === "faq") { faq = await api("?faq=1&dias=" + dias); guardaSenha(); return telaFaq(); }
     lista = await api(modo ? "?lixeira=1" : "");
     guardaSenha();
@@ -154,7 +169,7 @@ async function entra() {
 }
 function tela() {
   main.classList.remove("abriu");
-  main.innerHTML = '<div class="lista"><div class="abas"><button id="abaH">Histórico</button><button id="abaL">🗑 Lixeira</button><button id="abaF">⭐ Frequentes</button></div>'
+  main.innerHTML = '<div class="lista"><div class="abas"><button id="abaH">Histórico</button><button id="abaL">🗑 Lixeira</button><button id="abaF">⭐ Frequentes</button><button id="abaS">🙋 Suporte</button><button id="abaP">🧠 Aprendizados</button></div>'
     + '<div class="aviso">' + (modo ? "Conversas que saíram dos 15 mais recentes. São apagadas de vez 7 dias depois de entrar aqui." : "As 15 conversas mais recentes. As mais antigas vão para a lixeira.") + '</div>'
     + '<input id="busca" placeholder="Buscar por nome ou pergunta..."><div id="itens"></div></div><div class="ver"><div id="conv"><div class="vazio">Escolha um histórico na lista.</div></div></div>';
   document.getElementById(modo ? "abaL" : "abaH").classList.add("on");
@@ -167,7 +182,7 @@ function tela() {
 function telaFaq() {
   main.classList.remove("abriu");
   const per = [[7, "7 dias"], [30, "30 dias"], [90, "90 dias"], [0, "Tudo"]];
-  main.innerHTML = '<div class="lista"><div class="abas"><button id="abaH">Histórico</button><button id="abaL">🗑 Lixeira</button><button id="abaF" class="on">⭐ Frequentes</button></div>'
+  main.innerHTML = '<div class="lista"><div class="abas"><button id="abaH">Histórico</button><button id="abaL">🗑 Lixeira</button><button id="abaF" class="on">⭐ Frequentes</button><button id="abaS">🙋 Suporte</button><button id="abaP">🧠 Aprendizados</button></div>'
     + '<div class="aviso">Assuntos mais perguntados (' + faq.total + ' pergunta(s) no período). Clique para ver as perguntas.</div>'
     + '<div class="periodo">' + per.map(([d, t]) => '<button data-d="' + d + '"' + (d === dias ? ' class="on"' : "") + ">" + t + "</button>").join("") + "</div>"
     + '<div id="itens" style="margin-top:10px"></div></div><div class="ver"><div id="conv"><div class="vazio">Escolha um assunto na lista.</div></div></div>';
@@ -209,12 +224,132 @@ async function abre(n) {
     document.getElementById("voltar").onclick = () => main.classList.remove("abriu");
     const conv = document.getElementById("conv");
     for (const m of c.mensagens) {
-      if (m.role === "user") conv.insertAdjacentHTML("beforeend", '<div class="eu">' + esc(m.content) + "</div>");
+      if (m.role === "user") conv.insertAdjacentHTML("beforeend", '<div class="eu">' + (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(m.imagem || "") ? '<img class="anx" src="' + m.imagem + '">' : "") + esc(m.content) + "</div>");
       else conv.insertAdjacentHTML("beforeend", '<div class="bot"><div class="balao">' + formata(m.content) + "</div></div>");
       if (m.hora) conv.insertAdjacentHTML("beforeend", '<div class="hora">' + dataBR(m.hora) + "</div>");
     }
   } catch (e) { ver.innerHTML = '<div id="conv"><div class="vazio">' + esc(e.message) + "</div></div>"; }
 }
+
+// ===== SUPORTE: atendentes, foto do robô e aprendizados =====
+document.addEventListener("click", e => {
+  if (e.target.id === "abaS") { modo = "suporte"; entra(); }
+  if (e.target.id === "abaP") { modo = "aprend"; entra(); }
+});
+async function apiAdm(caminho, corpo) {
+  if (senhaAdm && document.getElementById("login") === null && expirou()) { bloqueia(); throw new Error("Sessão expirada"); }
+  const r = await fetch(MEIO_DE_CAMPO + caminho, corpo ? { method: "POST", headers: { "Content-Type": "application/json", "x-admin": senhaAdm }, body: JSON.stringify(corpo) } : { headers: { "x-admin": senhaAdm } });
+  const j = await r.json().catch(() => ({ erro: "Resposta inválida" }));
+  if (!r.ok) throw new Error(j.erro || ("Erro " + r.status));
+  return j;
+}
+function abasHtml(on) {
+  const b = (id, t) => '<button id="' + id + '"' + (on === id ? ' class="on"' : "") + ">" + t + "</button>";
+  return '<div class="abas">' + b("abaH", "Histórico") + b("abaL", "🗑 Lixeira") + b("abaF", "⭐ Frequentes") + b("abaS", "🙋 Suporte") + b("abaP", "🧠 Aprendizados") + "</div>";
+}
+function ligaAbasVelhas() {
+  document.getElementById("abaH").onclick = () => { modo = ""; entra(); };
+  document.getElementById("abaL").onclick = () => { modo = "lixeira"; entra(); };
+  document.getElementById("abaF").onclick = () => { modo = "faq"; entra(); };
+}
+function reduzFoto(f, lado) {
+  return new Promise((ok, erro) => {
+    const url = URL.createObjectURL(f), i = new Image();
+    i.onload = () => { const c = document.createElement("canvas"); c.width = c.height = lado; const g = c.getContext("2d"); const m = Math.min(i.naturalWidth, i.naturalHeight);
+      g.fillStyle = "#fff"; g.fillRect(0, 0, lado, lado); g.drawImage(i, (i.naturalWidth - m) / 2, (i.naturalHeight - m) / 2, m, m, 0, 0, lado, lado); URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", 0.85)); };
+    i.onerror = () => { URL.revokeObjectURL(url); erro(new Error("Imagem inválida")); }; i.src = url;
+  });
+}
+let atendentes = [], cfgSup = {};
+async function telaSuporte(sel) {
+  [atendentes, cfgSup] = await Promise.all([apiAdm("/admin/atendentes"), apiAdm("/admin/config")]);
+  main.classList.remove("abriu");
+  main.innerHTML = '<div class="lista">' + abasHtml("abaS") + '<div class="aviso">Quem atende o suporte. Cada um entra com o próprio usuário em <a href="atendimento.html" target="_blank">atendimento.html</a>.</div>'
+    + '<div id="itens" style="margin-top:8px"></div></div><div class="ver"><div class="form" id="painel"></div></div>';
+  ligaAbasVelhas();
+  const itens = document.getElementById("itens");
+  const novo = document.createElement("button"); novo.className = "it"; novo.innerHTML = "<b>＋ Novo atendente</b><small>Cadastrar alguém para atender</small>"; novo.onclick = () => formAtendente(null); itens.appendChild(novo);
+  const robo = document.createElement("button"); robo.className = "it"; robo.innerHTML = "<b>🤖 Foto do robô e configurações</b><small>Imagem do assistente, horário e avisos</small>"; robo.onclick = formRobo; itens.appendChild(robo);
+  for (const a of atendentes) {
+    const b = document.createElement("button"); b.className = "it";
+    const ini = a.nome.split(" ").map(x => x[0]).slice(0, 2).join("").toUpperCase();
+    b.innerHTML = '<span class="mini"' + (a.foto ? ' style="background-image:url(' + a.foto + ');color:transparent"' : "") + ">" + esc(ini) + "</span><b>" + esc(a.nome) + (a.ativo ? "" : ' <small style="display:inline;color:#b91c1c">(desativado)</small>') + "</b><small>usuário: " + esc(a.usuario) + "</small>";
+    b.onclick = () => { document.querySelectorAll(".it").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); formAtendente(a); };
+    itens.appendChild(b);
+  }
+  if (sel) { const a = atendentes.find(x => x.id === sel); if (a) formAtendente(a); else formRobo(); } else formRobo();
+}
+function formAtendente(a) {
+  main.classList.add("abriu");
+  let foto = a ? a.foto || "" : "";
+  const p = document.getElementById("painel");
+  p.innerHTML = '<button class="voltar" id="voltar">← Voltar</button><h3>' + (a ? "Editar " + esc(a.nome) : "Novo atendente") + "</h3>"
+    + '<div class="lin"><div class="fotoP" id="fp"></div><button class="bt" id="tf">📷 Escolher foto</button>' + '<button class="bt ruim" id="rf">Tirar foto</button><input type="file" id="ff" accept="image/*" hidden></div>'
+    + '<label>Nome que aparece para as pessoas</label><input id="fn" placeholder="Ex.: Juliano" value="' + esc(a ? a.nome : "") + '">'
+    + (a ? "<label>Usuário</label><input disabled value=\"" + esc(a.usuario) + '">' : '<label>Usuário (para entrar)</label><input id="fu" placeholder="Ex.: juliano">')
+    + '<label>' + (a ? "Nova senha (deixe vazio para manter)" : "Senha (mínimo 6 caracteres)") + '</label><input id="fs" type="password" autocomplete="new-password">'
+    + (a ? '<label class="lin" style="font-weight:500"><input type="checkbox" id="fa"' + (a.ativo ? " checked" : "") + "> Ativo (pode entrar e atender)</label>" : "")
+    + '<div class="lin"><button class="bt forte" id="sv">Salvar</button></div><div class="ok" id="ok"></div><div class="er" id="er"></div>';
+  const fp = document.getElementById("fp"), mostra = () => { fp.style.backgroundImage = foto ? "url(" + foto + ")" : ""; fp.textContent = foto ? "" : "👤"; };
+  mostra();
+  document.getElementById("voltar").onclick = () => main.classList.remove("abriu");
+  document.getElementById("tf").onclick = () => document.getElementById("ff").click();
+  document.getElementById("ff").onchange = async e => { try { foto = await reduzFoto(e.target.files[0], 200); mostra(); } catch (er) { document.getElementById("er").textContent = er.message; } };
+  document.getElementById("rf").onclick = () => { foto = ""; mostra(); };
+  document.getElementById("sv").onclick = async () => {
+    const ok = document.getElementById("ok"), er = document.getElementById("er"); ok.textContent = er.textContent = "";
+    const corpo = { nome: document.getElementById("fn").value.trim(), senha: document.getElementById("fs").value, foto };
+    if (a) { corpo.id = a.id; corpo.ativo = document.getElementById("fa").checked; } else corpo.usuario = document.getElementById("fu").value.trim();
+    if (!corpo.nome) { er.textContent = "Preencha o nome."; return; }
+    try { await apiAdm("/admin/atendentes", corpo); await telaSuporte(a ? a.id : null); if (!a) document.getElementById("painel").insertAdjacentHTML("afterbegin", '<div class="ok">Atendente criado. Passe o usuário e a senha para a pessoa.</div>'); else { const o = document.getElementById("ok"); if (o) o.textContent = "Salvo."; } }
+    catch (e) { er.textContent = e.message; }
+  };
+}
+function formRobo() {
+  let foto = cfgSup.fotoRobo || "";
+  const p = document.getElementById("painel");
+  p.innerHTML = '<button class="voltar" id="voltar">← Voltar</button><h3>🤖 Foto do robô</h3><p>Aparece ao lado das respostas da IA. Sem foto, fica o robozinho azul.</p>'
+    + '<div class="lin"><div class="fotoP" id="fp"></div><button class="bt" id="tf">📷 Escolher imagem</button><button class="bt ruim" id="rf">Voltar ao robozinho</button><input type="file" id="ff" accept="image/*" hidden></div>'
+    + '<div class="lin"><button class="bt forte" id="sv">Salvar</button></div><div class="ok" id="ok"></div><div class="er" id="er"></div>'
+    + '<h3>Configurações do suporte</h3><div class="status">🕒 Horário: ' + esc(cfgSup.horario || "") + "<br>💬 Aviso no Google Chat: " + (cfgSup.chat ? "✅ ligado" : "⚠️ não ligado (falta o CHAT_WEBHOOK)") + "<br>📧 E-mail de aviso: " + (cfgSup.email ? "✅ ligado" : "⚠️ não ligado (falta o EMAIL_URL)") + "</div>";
+  const fp = document.getElementById("fp"), mostra = () => { fp.style.backgroundImage = foto ? "url(" + foto + ")" : ""; fp.textContent = foto ? "" : "🤖"; };
+  mostra();
+  document.getElementById("voltar").onclick = () => main.classList.remove("abriu");
+  document.getElementById("tf").onclick = () => document.getElementById("ff").click();
+  document.getElementById("ff").onchange = async e => { try { foto = await reduzFoto(e.target.files[0], 200); mostra(); } catch (er) { document.getElementById("er").textContent = er.message; } };
+  document.getElementById("rf").onclick = () => { foto = ""; mostra(); };
+  document.getElementById("sv").onclick = async () => { try { cfgSup = await apiAdm("/admin/config", { fotoRobo: foto }); document.getElementById("ok").textContent = "Salvo. Aparece no chat na próxima vez que a página abrir."; } catch (e) { document.getElementById("er").textContent = e.message; } };
+}
+let aprend = [];
+async function telaAprend(sel) {
+  aprend = await apiAdm("/admin/aprendizados");
+  main.classList.remove("abriu");
+  const pend = aprend.filter(a => a.status === "pendente").length;
+  main.innerHTML = '<div class="lista">' + abasHtml("abaP") + '<div class="aviso">No fim de cada atendimento, a IA sugere o que aprendeu. Só entra no conhecimento dela o que você aprovar. ' + pend + " esperando sua análise.</div>"
+    + '<div id="itens" style="margin-top:8px"></div></div><div class="ver"><div class="form" id="painel"><p>Escolha uma sugestão na lista.</p></div></div>';
+  ligaAbasVelhas();
+  const itens = document.getElementById("itens");
+  if (!aprend.length) itens.innerHTML = '<div class="vazio" style="padding:20px">Ainda não há sugestões. Elas aparecem quando um atendimento é encerrado.</div>';
+  for (const a of aprend) {
+    const b = document.createElement("button"); b.className = "it";
+    b.innerHTML = "<b>" + (a.status === "pendente" ? "🟡 " : "✅ ") + esc(a.pergunta) + "</b><small>" + (a.status === "pendente" ? "Esperando aprovação" : "Aprovado") + " · atendimento #" + a.atendimento + " · " + dataBR(a.data) + "</small>";
+    b.onclick = () => { document.querySelectorAll(".it").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); formAprend(a); };
+    itens.appendChild(b);
+    if (sel === a.id) b.click();
+  }
+}
+function formAprend(a) {
+  main.classList.add("abriu");
+  const p = document.getElementById("painel");
+  p.innerHTML = '<button class="voltar" id="voltar">← Voltar</button><h3>' + (a.status === "pendente" ? "🟡 Sugestão da IA" : "✅ Aprovado") + "</h3><p>Veio do atendimento #" + a.atendimento + ". Você pode ajustar o texto antes de aprovar.</p>"
+    + '<label>Pergunta</label><textarea id="ap" rows="2">' + esc(a.pergunta) + '</textarea><label>Resposta que a IA vai dar</label><textarea id="ar" rows="6">' + esc(a.resposta) + "</textarea>"
+    + '<div class="lin">' + (a.status === "pendente" ? '<button class="bt forte" id="b1">✅ Aprovar</button><button class="bt ruim" id="b2">Descartar</button>' : '<button class="bt forte" id="b3">Salvar alteração</button><button class="bt ruim" id="b4">Tirar do conhecimento</button>') + '</div><div class="er" id="er"></div>';
+  document.getElementById("voltar").onclick = () => main.classList.remove("abriu");
+  const manda = async status => { try { await apiAdm("/admin/aprendizados", { id: a.id, status, pergunta: document.getElementById("ap").value.trim(), resposta: document.getElementById("ar").value.trim() }); await telaAprend(status === "aprovado" ? a.id : null); } catch (e) { document.getElementById("er").textContent = e.message; } };
+  if (a.status === "pendente") { document.getElementById("b1").onclick = () => manda("aprovado"); document.getElementById("b2").onclick = () => manda("descartado"); }
+  else { document.getElementById("b3").onclick = () => manda("aprovado"); document.getElementById("b4").onclick = () => manda("descartado"); }
+}
+
 document.getElementById("entrar").onclick = () => { senhaAdm = document.getElementById("senhaAdm").value; entra(); };
 document.getElementById("senhaAdm").onkeydown = e => { if (e.key === "Enter") document.getElementById("entrar").click(); };
 document.getElementById("atualiza").onclick = () => { if (senhaAdm) entra(); };
