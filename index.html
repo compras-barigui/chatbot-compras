@@ -215,7 +215,7 @@ function vazio() {
   msgs.innerHTML = '<div class="vazio"><b>Pode perguntar 🙂</b>Escolha uma pergunta rápida ou escreva sua dúvida aqui embaixo.</div>';
 }
 function minha(texto) {
-  msgs.querySelector(".vazio")?.remove();
+  msgs.querySelector(".vazio")?.remove(); fixo = null;
   const d = document.createElement("div"); d.className = "eu"; d.textContent = texto; msgs.appendChild(d); rola();
 }
 function doBot() {
@@ -223,10 +223,134 @@ function doBot() {
   w.innerHTML = '<div class="av">B</div><div><div class="balao"><div class="digitando"><i></i><i></i><i></i></div></div><div class="hora"></div></div>';
   msgs.appendChild(w); rola(); return { balao: w.querySelector(".balao"), hora: w.querySelector(".hora") };
 }
+// ===== TUTORIAIS (texto e prints fixos; a IA só escolhe qual mostrar) =====
+// Cada passo: [texto, [legenda, arquivo], [legenda, arquivo]...]. Para mudar um passo, é só editar aqui.
+const TUTORIAIS = {
+  "acessar": { titulo: "Acessar a Base-B", passos: [
+    ["Pelo navegador, entre em **https://barigui.baseb.app** e clique em **Fazer login com o Google**, usando a conta da empresa.", ["Tela de login da Base-B", "acesso-1-login.png"]],
+    ["Outro caminho é pelo Fluig: em **Serviços > Sistemas**, clique no ícone **Base-B Compras**.", ["Ícone da Base-B no Fluig", "acesso-2-fluig.png"]],
+    ["Se mesmo assim o acesso não abrir, recomendamos falar com a equipe de Suprimentos por chamado no Fluig ou pelo e-mail **adm.suprimentos@grupobarigui.com.br**."],
+  ]},
+  "solicitacao": { titulo: "Fazer uma solicitação de compra", passos: [
+    ["Na Base-B, abra o módulo **Compras**.", ["Módulo Compras", "solicitacao-1-modulo-compras.png"]],
+    ["No menu lateral, clique em **Solicitação de Compras**.", ["Menu Solicitação de Compras", "solicitacao-2-menu.png"]],
+    ["Clique em **Solicitar Compra**, o botão laranja no canto superior direito.", ["Botão Solicitar Compra", "solicitacao-3-solicitar-compra.png"]],
+    ["No bloco **Geral**, preencha filial, departamento, tipo (**Padrão** ou **Urgente**) e a descrição, com o título e a justificativa. Projeto só quando houver, como reforma ou abertura de loja.", ["Bloco Geral", "solicitacao-4-dados-gerais.png"]],
+    ["Em **Campos Personalizados**, escolha **Compra Padrão** (para peças de Seminovos, \"Inspeção de SN\"). O endereço é preenchido sozinho pela filial.", ["Campos Personalizados", "solicitacao-5-tipo-de-compra.png"]],
+    ["Em **Itens**, clique em **Encontrar Item**, pesquise por uma parte do nome, marque o item e clique em **Confirmar**.", ["Botão Encontrar Item", "solicitacao-6-encontrar-item.png"], ["Selecionar e confirmar o item", "solicitacao-7-selecionar-item.png"]],
+    ["Informe a **quantidade** e, nos **3 pontinhos** do item, clique em **Editar**.", ["Quantidade e Editar", "solicitacao-8-quantidade.png"]],
+    ["Preencha a **conta contábil** e o **centro de custo** e clique em **Salvar**. O centro de custo define quem vai aprovar.", ["Conta contábil e centro de custo", "solicitacao-9-centro-de-custo.png"]],
+    ["Clique em **Enviar**, no canto superior direito. \"Salvar Rascunho\" deixa a solicitação parada com você até enviar. Vale lembrar de conferir a **semana de compras** do grupo do item.", ["Botão Enviar", "solicitacao-10-enviar.png"]],
+  ]},
+  "pesquisar-item": { titulo: "Pesquisar um item na Base-B", passos: [
+    ["Dentro da solicitação de compra, no card **Itens**, clique em **Encontrar Item**.", ["Botão Encontrar Item", "solicitacao-6-encontrar-item.png"]],
+    ["Pesquise por uma parte do nome, em palavras curtas (ex.: **CANETA**, **LUVA NITRILICA**). As descrições usam abreviações como **P/** (para), **C/** (com) e **S/** (sem), então vale testar variações. Marque o item e clique em **Confirmar**. Item **Inativo** não deve ser usado.", ["Pesquisar, marcar e confirmar", "solicitacao-7-selecionar-item.png"]],
+    ["Se o item não aparecer, ele ainda não está cadastrado. O caminho é pedir o cadastro por chamado no Fluig: **Serviços > Abertura de Chamados > Suprimentos > Cadastro de Produto ou Cadastro de Tipo de Serviços**. O prazo é de até 1 dia útil."],
+  ]},
+  "catalogo": { titulo: "Comprar pelo catálogo", passos: [
+    ["No módulo **Compras**, clique em **Catálogo** no menu lateral.", ["Menu Catálogo", "catalogo-1-menu.png"]],
+    ["Informe filial e departamento (copa, limpeza e escritório: **Administrativo**; Projeto fica vazio). Pesquise o item e clique no ícone do **carrinho** ao lado dele. Se o item não aparecer, vale tentar uma palavra mais curta. Se mesmo assim não aparecer, ele não está no catálogo e o caminho é uma **solicitação de compra**.", ["Buscar item no catálogo", "catalogo-2-buscar.png"]],
+    ["Preencha a quantidade, o centro de custo (copa, limpeza e escritório: **606500 Adm. Unidade**), escolha o contrato da sua região e clique em **Adicionar ao Carrinho**.", ["Adicionar ao carrinho", "catalogo-3-adicionar.png"]],
+    ["Clique no ícone do **carrinho**, no topo, para ver os itens. Ajuste nos 3 pontinhos se precisar e clique em **Gerar Pedido**.", ["Abrir o carrinho", "catalogo-4-carrinho.png"]],
+    ["Na descrição, informe quem vai receber (nome e setor), em Campos Personalizados escolha **Compra Padrão** e clique em **Confirmar**. Depois de aprovado, o pedido vai para o fornecedor."],
+  ]},
+  "consultar-solicitacao": { titulo: "Consultar uma solicitação e as aprovações", passos: [
+    ["Em **Compras > Solicitação de Compras** aparecem todas as solicitações e o status de cada uma. Pesquise pelo código ou use **Mais Filtros**. Nos **3 pontinhos** da solicitação, clique em **Aprovações**.", ["Abrir Aprovações", "aprovacoes-1-abrir.png"]],
+    ["Aparece quem já aprovou, com data e hora, e quem ainda está **Pendente**. Se estiver parado, o ideal é falar com o aprovador pendente.", ["Lista de aprovações", "aprovacoes-2-lista.png"]],
+  ]},
+  "consultar-pedido": { titulo: "Consultar um pedido", passos: [
+    ["Em **Compras > Pedidos** aparecem os pedidos (catálogo, spot, contrato e regularização) e o status de cada um. Pesquise pelo código ou use **Mais Filtros**, onde dá para filtrar pelo **tipo**. Nos **3 pontinhos** do pedido, clique em **Aprovações**.", ["Consultar pedidos", "consulta-2-pedido.png"]],
+    ["Aparece o histórico de aprovações, com data e hora, e quem ainda precisa aprovar.", ["Aprovações do pedido", "consulta-3-aprovacoes-pedido.png"]],
+  ]},
+  "consultar-recebimento": { titulo: "Consultar um recebimento", passos: [
+    ["No módulo **Estoque**, clique em **Documentos de Entrada**. Aparecem todos os recebimentos e o status de cada um. Pesquise pelo **número da nota fiscal** ou use **Mais Filtros**.", ["Documentos de Entrada", "consulta-4-recebimento.png"]],
+    ["Para ver os detalhes, clique nos **3 pontinhos** da linha e em **Visualizar**.", ["Visualizar", "recebimento-4-visualizar.png"]],
+  ]},
+  "recebimento-pre-nota": { titulo: "Lançar nota fiscal que aparece como Pré Nota", passos: [
+    ["Na Base-B, abra o módulo **Estoque**.", ["Módulo Estoque", "recebimento-1-modulo-estoque.png"]],
+    ["No menu lateral, clique em **Documentos de Entrada**. Dá para pesquisar pela nota ou usar **Mais Filtros**.", ["Documentos de Entrada", "recebimento-2-documentos-de-entrada.png"]],
+    ["Localize a linha com a etiqueta **Pré Nota**.", ["Notas em Pré Nota", "recebimento-3-pre-nota.png"]],
+    ["Nos **3 pontinhos** da linha, clique em **Visualizar**.", ["Visualizar", "recebimento-4-visualizar.png"]],
+    ["Os dados já vêm preenchidos, com XML e NF anexados. Confira tudo com a NF física, inclusive os itens.", ["Dados da nota", "recebimento-5-dados-da-nota.png"], ["Itens da nota", "recebimento-6-itens.png"]],
+    ["Em **Contas a Pagar**, confira a condição de pagamento e o **vencimento** e anexe o **boleto** (ícone de clipe). Em **Validação da Nota Fiscal** deve aparecer \"Não há divergências\".", ["Contas a pagar e validação", "recebimento-7-contas-a-pagar.png"]],
+    ["Volte ao topo e clique em **Salvar**. A Base-B envia sozinha para o Fluig. Lembre que a nota deve ser lançada pelo menos **10 dias antes do vencimento**.", ["Salvar", "recebimento-8-salvar.png"]],
+  ]},
+  "recebimento-nova": { titulo: "Lançar nota fiscal de pedido Aceito Fornecedor", passos: [
+    ["Em **Estoque > Documentos de Entrada**, clique em **Adicionar**.", ["Botão Adicionar", "recebimento-novo-1-adicionar.png"]],
+    ["Clique em **Buscar Nota**.", ["Buscar Nota", "recebimento-novo-2-buscar-nota.png"]],
+    ["Informe o **CNPJ do fornecedor** e o **número da nota**, clique em **Buscar** e depois em **Baixar**. Se a nota não for encontrada, o caminho é um chamado para o suporte de TI.", ["Buscar e baixar a nota", "recebimento-novo-3-baixar.png"]],
+    ["A Base-B carrega XML, número, série e chave de acesso.", ["Nota carregada", "recebimento-novo-4-nota-carregada.png"]],
+    ["Em **Itens**, clique em **Pedidos de Compra**. Vincular o pedido é obrigatório.", ["Botão Pedidos de Compra", "recebimento-novo-5-pedidos-de-compra.png"]],
+    ["Escolha o pedido da nota (dá para filtrar pelo código) e clique no **+**.", ["Selecionar o pedido", "recebimento-novo-6-selecionar-pedido.png"]],
+    ["Anexe o **boleto** no ícone de clipe e confira o **vencimento** em Contas a Pagar. Vencimento errado gera problema no pagamento.", ["Anexar boleto", "recebimento-novo-7-anexar-boleto.png"], ["Vencimento", "recebimento-novo-8-vencimento.png"]],
+    ["Em **Validação da Nota Fiscal** deve aparecer \"Não há divergências\". Se quiser, use Observações (ex.: rateio) e Anexos.", ["Validação sem divergências", "recebimento-novo-9-validacao.png"]],
+    ["Volte ao topo e clique em **Salvar**. Lembre que a nota deve ser lançada pelo menos **10 dias antes do vencimento**.", ["Salvar", "recebimento-novo-10-salvar.png"]],
+  ]},
+  "divergencia": { titulo: "Corrigir itens trocados na validação da nota", passos: [
+    ["Se a **Validação da Nota Fiscal** mostrar divergências, não salve ainda. Divergência real (valor, quantidade ou fornecedor diferentes) vai por chamado para Suprimentos em **Problemas no Recebimento**. Quando é só item associado trocado, os valores aparecem cruzados entre os itens, e dá para corrigir.", ["Valores cruzados", "divergencia-2-valores.png"]],
+    ["No card **Itens**, embaixo de cada item do pedido aparece o item da NF. Confira se batem.", ["Itens trocados", "divergencia-3-itens-trocados.png"]],
+    ["Nos **3 pontinhos** do item errado, clique em **Editar**.", ["Editar item", "divergencia-4-editar.png"]],
+    ["Na aba **Pedido de Compra**, compare \"Descrição na NF\" com \"Item do Pedido de Compra\".", ["Apropriação do item", "divergencia-5-apropriacao.png"]],
+    ["Apague o item do campo \"Item do Pedido de Compra\", pesquise o certo por uma palavra-chave e selecione.", ["Trocar o item", "divergencia-6-trocar-item.png"]],
+    ["Clique em **Salvar**.", ["Salvar a correção", "divergencia-7-salvar.png"]],
+    ["Com tudo certo, aparece \"Não há divergências\". Aí é só voltar ao topo e salvar o recebimento.", ["Sem divergências", "divergencia-8-sem-divergencias.png"]],
+  ]},
+  "conta-contabil": { titulo: "Corrigir a conta contábil de um recebimento", passos: [
+    ["Quando o processo volta com a conta contábil errada, a correção é feita na Base-B. Em **Estoque > Documentos de Entrada**, localize o recebimento pela nota fiscal ou pelo pedido (**Mais Filtros**). Nos **3 pontinhos**, clique em **Cancelar**.", ["Cancelar o recebimento", "conta-1-cancelar.png"]],
+    ["Faça um novo recebimento, do jeito normal. Antes de salvar, no card **Itens**, clique nos **3 pontinhos** do item e em **Editar**.", ["Editar o item", "conta-2-editar-item.png"]],
+    ["Na aba **Apropriação**, troque a **Conta Gerencial** para a conta correta e clique em **Salvar**. Repita em todos os itens que precisarem.", ["Trocar a conta", "conta-3-apropriacao.png"]],
+    ["Volte ao topo e clique em **Salvar**. A Base-B cria uma nova integração com o Fluig, já com a conta correta.", ["Salvar o recebimento", "conta-4-salvar.png"]],
+  ]},
+  "regularizacao": { titulo: "Fazer um pedido de regularização", passos: [
+    ["A regularização é para compra feita fora da política, quando a nota fiscal já foi emitida. Quem lança é o **gestor do departamento**, e deve ser exceção. Em **Compras**, clique em **Pedidos** no menu lateral.", ["Menu Pedidos", "pedidos-1-menu.png"]],
+    ["Clique em **Adicionar Pedido**.", ["Adicionar Pedido", "pedidos-2-adicionar.png"]],
+    ["No bloco **Geral**, o tipo é **Regularização**. Em **Descrição**, explique em detalhe por que a compra foi feita fora da política.", ["Tipo e descrição", "regularizacao-1-tipo.png"]],
+    ["Em **Campos Personalizados**, escolha **Compra Padrão** e informe o **fornecedor**. Em **Visibilidade**, escolha **Nenhum**, para o pedido não ir ao fornecedor. Fornecedor ou item sem cadastro: pedir por chamado a Suprimentos.", ["Campos Personalizados e fornecedor", "regularizacao-2-fornecedor.png"]],
+    ["Inclua o item e preencha **quantidade, valor e impostos exatamente como na nota fiscal**. Nos **3 pontinhos**, clique em **Editar** e informe conta contábil e centro de custo.", ["Itens do pedido", "regularizacao-3-itens.png"]],
+    ["Se a nota trouxer, informe o **valor e o tipo de frete** (transportadora fica em branco). Em **Pagamento**, informe a condição combinada.", ["Frete e pagamento", "regularizacao-4-frete-pagamento.png"]],
+    ["Volte ao topo e clique em **Enviar**. Depois vêm as aprovações (gestor do centro de custo, Gerente de Suprimentos e Diretor de Operações, e conforme o valor Diretor Comercial e VP). Só com o pedido **aceito** a nota pode ser lançada em Documentos de Entrada.", ["Enviar", "regularizacao-5-enviar.png"]],
+  ]},
+};
+
+let tutAtual = null; // tutorial que está aberto no passo a passo
+function textoPasso(p) { return p[0] + p.slice(1).map(i => "\n![" + i[0] + "](img/" + i[1] + ")").join(""); }
+// guarda no histórico o que a tela mostrou sozinha (sem gastar a IA)
+function salvaLocal(pedido, resposta) {
+  historico.push({ role: "user", content: pedido, hora: new Date().toISOString() });
+  historico.push({ role: "assistant", content: resposta, hora: new Date().toISOString() });
+  try { fetch(MEIO_DE_CAMPO, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mensagens: historico, senha, nome, conversa, soSalvar: true }) }).catch(() => {}); } catch {}
+}
+function mostraTutorial(id, modo, n) {
+  const tu = TUTORIAIS[id]; if (!tu || ocupado) return;
+  msgs.querySelectorAll(".acoes").forEach(a => a.remove());
+  const total = tu.passos.length;
+  const pedido = modo === "tudo" ? "📋 Tudo de uma vez" : (n === 1 ? "👣 Passo a passo" : "Próximo passo ➜");
+  minha(pedido);
+  const { balao, hora: h } = doBot(); h.textContent = hora();
+  let texto;
+  if (modo === "tudo") {
+    tutAtual = null; barra.classList.remove("on");
+    texto = "**" + tu.titulo + "**\n" + tu.passos.map((p, i) => "**" + (i + 1) + ".** " + textoPasso(p)).join("\n") + "\nSe ficar alguma dúvida, é só perguntar.";
+    balao.innerHTML = formata(texto); fixo = balao.closest(".bot");
+  } else {
+    const p = tu.passos[n - 1];
+    texto = (n === 1 ? "**" + tu.titulo + "**\n" : "") + textoPasso(p) + (n === total ? "\n✅ Pronto, esse era o último passo. Se ficar alguma dúvida, é só perguntar." : "");
+    balao.innerHTML = '<span class="etapa">Passo ' + n + " de " + total + "</span>" + formata(texto);
+    if (n < total) {
+      tutAtual = { id, n };
+      const d = document.createElement("div"); d.className = "acoes";
+      const b = document.createElement("button"); b.className = "forte"; b.textContent = "Próximo passo ➜";
+      b.onclick = () => mostraTutorial(id, "passo", n + 1); d.appendChild(b); balao.parentNode.appendChild(d);
+      barraTxt.textContent = "👣 " + tu.titulo + " · passo " + n + " de " + total; barra.classList.add("on");
+    } else { tutAtual = null; barra.classList.remove("on"); }
+  }
+  rola();
+  salvaLocal(pedido, (modo === "tudo" ? "" : "[Passo " + n + " de " + total + "] ") + texto);
+}
 // ===== PASSO A PASSO =====
 const barra = document.getElementById("barra"), barraTxt = document.getElementById("barraTxt");
 const PEDE_TUDO = "Pode me passar tudo de uma vez, por favor.";
-document.getElementById("tudo").onclick = () => pergunta(PEDE_TUDO);
+document.getElementById("tudo").onclick = () => { if (tutAtual) mostraTutorial(tutAtual.id, "tudo"); else pergunta(PEDE_TUDO); };
 function botoes(caixa, lista) {
   const d = document.createElement("div"); d.className = "acoes";
   for (const [txt, msg, forte] of lista) {
@@ -237,6 +361,18 @@ function botoes(caixa, lista) {
 }
 function extras(resposta, balao) {
   const caixa = balao.parentNode, passo = resposta.match(/\[\[PASSO\s*(\d+)\s*\/\s*(\d+)\]\]/i);
+  const tut = resposta.match(/\[\[\s*TUTORIAL\s*:\s*([a-z-]+)\s*\]\]/i);
+  if (tut && TUTORIAIS[tut[1].toLowerCase()]) {
+    const id = tut[1].toLowerCase(); tutAtual = null; barra.classList.remove("on");
+    const d = document.createElement("div"); d.className = "acoes";
+    const b1 = document.createElement("button"); b1.className = "forte"; b1.textContent = "👣 Passo a passo"; b1.onclick = () => mostraTutorial(id, "passo", 1);
+    const b2 = document.createElement("button"); b2.textContent = "📋 Tudo de uma vez"; b2.onclick = () => mostraTutorial(id, "tudo");
+    d.append(b1, b2); caixa.appendChild(d); rola(); return;
+  }
+  if (tutAtual) { // dúvida no meio do passo a passo: continua de onde parou
+    botoes(caixa, []); const d = caixa.lastChild; const b = document.createElement("button"); b.className = "forte"; b.textContent = "Continuar no passo " + (tutAtual.n + 1) + " ➜";
+    const { id, n } = tutAtual; b.onclick = () => mostraTutorial(id, "passo", n + 1); d.appendChild(b); return;
+  }
   barra.classList.remove("on");
   if (/\[\[ESCOLHA\]\]/i.test(resposta)) {
     botoes(caixa, [["👣 Passo a passo", "Quero ajuda passo a passo.", true], ["📋 Tudo de uma vez", PEDE_TUDO]]);
@@ -254,7 +390,8 @@ const zoom = document.getElementById("zoom");
 msgs.addEventListener("click", e => { const i = e.target.closest(".print img"); if (i) { zoom.firstChild.src = i.src; zoom.classList.add("on"); } });
 zoom.onclick = () => zoom.classList.remove("on");
 msgs.addEventListener("load", e => { if (e.target.tagName === "IMG") rola(); }, true);
-function rola() { msgs.scrollTop = msgs.scrollHeight; }
+let fixo = null; // "tudo de uma vez": mantém o começo do tutorial na tela
+function rola() { if (fixo) msgs.scrollTop = fixo.offsetTop - msgs.offsetTop - 12; else msgs.scrollTop = msgs.scrollHeight; }
 
 async function pergunta(texto) {
   texto = texto.trim(); if (!texto || ocupado) return;
@@ -263,12 +400,13 @@ async function pergunta(texto) {
     t.value = ""; ajusta(); minha(texto);
     if (!esperandoNome) {
       pendente = texto; esperandoNome = true;
-      falaBot("<p>Antes de começarmos, por favor, me informe seu <b>nome e sobrenome</b>.</p>"); return;
+      const hh = new Date().getHours(), oi = hh < 12 ? "Bom dia" : hh < 18 ? "Boa tarde" : "Boa noite";
+      falaBot("<p>" + oi + "! 👋 Eu sou o <b>Assistente de Compras</b> do Grupo Barigüi. Estou aqui para ajudar com dúvidas sobre a Base-B, cadastro de itens, compradores e prazos de compra.</p><p>Para começarmos, pode me dizer seu <b>nome e sobrenome</b>?</p>"); return;
     }
     const partes = texto.replace(/[^\p{L}\s'-]/gu, " ").trim().split(/\s+/).filter(Boolean);
     if (partes.length < 2) { falaBot("<p>Pode me informar o <b>nome e o sobrenome</b>? Exemplo: Maria Souza.</p>"); return; }
     nome = partes.map(p => p[0].toUpperCase() + p.slice(1).toLowerCase()).join(" "); esperandoNome = false;
-    falaBot("<p>Obrigado, " + esc(nome.split(" ")[0]) + "! Vou responder sua dúvida.</p>");
+    falaBot("<p>Muito prazer, " + esc(nome.split(" ")[0]) + "! Vamos à sua dúvida.</p>");
     const q = pendente; pendente = ""; msgs.querySelectorAll(".acoes").forEach(a => a.remove());
     historico.push({ role: "user", content: q, hora: new Date().toISOString() });
     return responde(q);
@@ -308,7 +446,7 @@ function ajusta() { t.style.height = "auto"; t.style.height = Math.min(t.scrollH
 t.addEventListener("input", ajusta);
 t.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); pergunta(t.value); } });
 f.onsubmit = e => { e.preventDefault(); pergunta(t.value); };
-document.getElementById("nova").onclick = () => { if (ocupado) return; historico = []; conversa = novoId(); barra.classList.remove("on"); vazio(); t.focus(); };
+document.getElementById("nova").onclick = () => { if (ocupado) return; historico = []; conversa = novoId(); tutAtual = null; barra.classList.remove("on"); vazio(); t.focus(); };
 vazio();
 </script>
 </body>
