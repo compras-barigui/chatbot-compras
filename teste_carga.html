@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste de carga do chatbot</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:24px;background:#f4f5f7;color:#222}
+h1{font-size:20px} button{padding:10px 16px;margin:4px;border:0;border-radius:8px;background:#0b3d6b;color:#fff;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5} #res{margin-top:16px;background:#fff;border:1px solid #dde;border-radius:10px;padding:14px;white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:13px}
+.ok{color:#137333}.oc{color:#b06000}.er{color:#c5221f}
+</style></head><body>
+<h1>Teste de carga do chatbot</h1>
+<p>Simula várias pessoas perguntando <b>ao mesmo tempo</b>. Cada pergunta é bem curta para gastar pouco da cota.<br>
+Faça um teste, espere <b>1 minuto</b> e só então faça o próximo.</p>
+<div id="bt"></div>
+<div id="res">Escolha quantas pessoas ao mesmo tempo.</div>
+<script>
+const URL_MEIO = "https://chatbot-compras.juliano-polidoro.workers.dev";
+const res = document.getElementById("res"), bt = document.getElementById("bt");
+[3, 5, 10, 15, 20].forEach(n => { const b = document.createElement("button"); b.textContent = n + " pessoas"; b.onclick = () => testa(n); bt.appendChild(b); });
+async function uma(i) {
+  const t0 = performance.now();
+  try {
+    const r = await fetch(URL_MEIO, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mensagens: [{ role: "user", content: "Responda só com a palavra OK. Teste " + i }] }) });
+    const txt = (await r.text()).trim();
+    const s = ((performance.now() - t0) / 1000).toFixed(1);
+    if (r.ok && !txt.startsWith("(")) return { i, tipo: "ok", s, txt };
+    if (r.status === 429 || r.status === 503) return { i, tipo: "oc", s, txt: "ocupado" };
+    return { i, tipo: "er", s, txt: r.status + " " + txt.slice(0, 120) };
+  } catch (e) { return { i, tipo: "er", s: ((performance.now() - t0) / 1000).toFixed(1), txt: e.message }; }
+}
+async function testa(n) {
+  bt.querySelectorAll("button").forEach(b => b.disabled = true);
+  res.textContent = "Enviando " + n + " perguntas ao mesmo tempo...";
+  const t0 = performance.now();
+  const out = await Promise.all(Array.from({ length: n }, (_, k) => uma(k + 1)));
+  const ok = out.filter(o => o.tipo === "ok"), oc = out.filter(o => o.tipo === "oc"), er = out.filter(o => o.tipo === "er");
+  const tempos = ok.map(o => +o.s);
+  let h = `<b>${n} pessoas ao mesmo tempo</b> (total ${((performance.now() - t0) / 1000).toFixed(1)} s)\n`;
+  h += `<span class="ok">✔ Responderam: ${ok.length}</span>   <span class="oc">⏳ Ocupado: ${oc.length}</span>   <span class="er">✖ Erro: ${er.length}</span>\n`;
+  if (tempos.length) h += `Tempo de resposta: mais rápido ${Math.min(...tempos)} s, mais lento ${Math.max(...tempos)} s\n`;
+  h += "\n" + out.map(o => `<span class="${o.tipo}">Pessoa ${o.i}: ${o.tipo === "ok" ? "OK" : o.tipo === "oc" ? "OCUPADO" : "ERRO"} em ${o.s} s</span>${o.tipo === "er" ? " — " + o.txt.replace(/</g, "&lt;") : ""}`).join("\n");
+  res.innerHTML = h;
+  bt.querySelectorAll("button").forEach(b => b.disabled = false);
+}
+</script></body></html>
