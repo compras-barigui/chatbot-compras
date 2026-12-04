@@ -25,7 +25,7 @@ body{font-family:Inter,system-ui,sans-serif;color:var(--txt);display:flex;backgr
 .rodape{margin-top:auto;font-size:12.5px;opacity:.6;padding-top:20px;position:relative;z-index:1}
 /* lado direito */
 .chat{flex:1;display:flex;flex-direction:column;min-width:0;height:100vh}
-.topo{display:flex;align-items:center;gap:10px;padding:20px 44px;background:#e9edf9;border-bottom:1px solid #d5dcf2;font-weight:600;font-size:15px}
+.topo{display:flex;align-items:center;gap:10px;padding:20px 44px;background:#d9dff4;border-bottom:1px solid #c3cbea;font-weight:600;font-size:15px}
 .topo .on{width:9px;height:9px;border-radius:50%;background:#22c55e}
 .topo .logo-mini{display:none}
 .nova{all:unset;cursor:pointer;white-space:nowrap;margin-left:auto;font-weight:500;font-size:13.5px;color:var(--azul);background:#fff;border:1px solid #c7cdf0;border-radius:9px;padding:8px 14px}
@@ -43,13 +43,20 @@ body{font-family:Inter,system-ui,sans-serif;color:var(--txt);display:flex;backgr
 .digitando{display:flex;gap:5px;padding:6px 2px}.digitando i{width:8px;height:8px;border-radius:50%;background:#9aa5e0;animation:pula 1s infinite}
 .digitando i:nth-child(2){animation-delay:.15s}.digitando i:nth-child(3){animation-delay:.3s}
 @keyframes pula{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
-.entrada{padding:16px 44px 22px;background:#e9edf9;border-top:1px solid #d5dcf2}
+.entrada{padding:16px 44px 22px;background:#d9dff4;border-top:1px solid #c3cbea}
 form{display:flex;gap:10px;align-items:flex-end}
 textarea{flex:1;resize:none;border:1px solid transparent;background:#fff;border-radius:13px;padding:14px 18px;font:inherit;font-size:15px;max-height:160px;outline:none}
 textarea:focus{border-color:#c7cdf0;background:#fff}
 .enviar{all:unset;cursor:pointer;background:var(--azul);color:#fff;border-radius:13px;width:52px;height:50px;display:grid;place-items:center;font-size:18px;flex:none}
 .enviar:hover{background:var(--azul2)}.enviar:disabled{opacity:.5;cursor:default}
 .chips{display:none}
+/* imagens (prints) */
+.print{margin:8px 0 10px;cursor:zoom-in}
+.print img{display:block;max-width:100%;border:1px solid #d5dcf2;border-radius:10px;background:#fff}
+.print figcaption{font-size:12.5px;color:var(--cinza);margin-top:5px}
+.zoom{position:fixed;inset:0;background:rgba(15,20,45,.82);display:none;align-items:center;justify-content:center;padding:24px;z-index:50;cursor:zoom-out}
+.zoom.on{display:flex}
+.zoom img{max-width:100%;max-height:100%;border-radius:10px;background:#fff}
 /* botões do passo a passo */
 .acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .acoes button{all:unset;cursor:pointer;font-size:14px;font-weight:500;border-radius:10px;padding:9px 15px;border:1px solid #c7cdf0;color:var(--azul);background:#fff}
@@ -108,6 +115,7 @@ textarea:focus{border-color:#c7cdf0;background:#fff}
     </form>
   </div>
 </main>
+<div class="zoom" id="zoom"><img alt=""></div>
 <script>
 // Endereço do meio de campo (Cloudflare)
 const MEIO_DE_CAMPO = "https://chatbot-compras.juliano-polidoro.workers.dev";
@@ -149,7 +157,10 @@ function formata(txt) {
       html += "<li>" + inline((ul || ol)[1]) + "</li>";
     } else {
       if (lista) { html += "</" + lista + ">"; lista = null; }
-      if (l.trim()) html += "<p>" + inline(l) + "</p>";
+      const img = l.trim().match(/^!\[([^\]]*)\]\((img\/[a-z0-9-]+\.(?:png|jpg))\)$/);
+      if (img) html += '<figure class="print"><img src="' + img[2] + '" alt="' + img[1] + '" loading="lazy"><figcaption>' + img[1] + ' · toque para ampliar</figcaption></figure>';
+      else if (/^!\[/.test(l.trim())) {} // print ainda chegando
+      else if (l.trim()) html += "<p>" + inline(l) + "</p>";
     }
   }
   if (lista) html += "</" + lista + ">";
@@ -193,6 +204,11 @@ function extras(resposta, balao) {
     }
   }
 }
+// clicar no print amplia
+const zoom = document.getElementById("zoom");
+msgs.addEventListener("click", e => { const i = e.target.closest(".print img"); if (i) { zoom.firstChild.src = i.src; zoom.classList.add("on"); } });
+zoom.onclick = () => zoom.classList.remove("on");
+msgs.addEventListener("load", e => { if (e.target.tagName === "IMG") rola(); }, true);
 function rola() { msgs.scrollTop = msgs.scrollHeight; }
 
 async function pergunta(texto) {
