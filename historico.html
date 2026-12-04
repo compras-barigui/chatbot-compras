@@ -53,6 +53,30 @@ main{flex:1;display:flex;min-height:0}
   .voltar{display:inline-block;all:unset;cursor:pointer;color:var(--azul);font-weight:600;margin-bottom:6px}
   .cab,#conv{padding-left:16px;padding-right:16px}
 }
+/* tela cheia sem rolar a página (todas as resoluções e zoom de 20% a 300%) */
+html,body{overflow:hidden}
+body{height:100vh;height:100dvh}
+main{overflow:hidden}
+.lista,.ver,#itens,#conv{min-height:0}
+.lista{overflow-y:auto}#itens{min-height:min(120px,40vh)}
+main:has(.login){overflow-y:auto}
+.login{padding:12px 0}.login h2{margin:0 0 4px;font-size:clamp(17px,3.4vh,24px)}
+header{padding:clamp(6px,1.8vh,14px) clamp(12px,2vw,24px)}
+header .logo{height:clamp(22px,4.5vh,34px)}
+.cab{padding:clamp(6px,1.8vh,14px) clamp(14px,2vw,28px)}
+#conv{padding:clamp(10px,3vh,24px) clamp(14px,2vw,28px)}
+@media (max-height:430px){
+  header{font-size:13px}header button{padding:4px 10px;font-size:12.5px}
+  .abas{margin:6px 8px 0}.abas button{padding:5px 0;font-size:12px}
+  .aviso{margin:4px 10px 0;font-size:11.5px}
+  .lista input{margin:6px 8px;padding:6px 10px;font-size:13px}
+  .periodo{margin:6px 8px 0}
+  .it{padding:7px 10px}.it b{font-size:13.5px}
+  .login input{margin:6px 0;padding:8px 12px}.login button{padding:8px 0}.erro{min-height:14px;font-size:12px}
+  .eu,.balao{font-size:14px}
+  .cab{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 12px}.cab b{font-size:13.5px;display:inline;margin-right:6px}.voltar{margin:0 8px 0 0!important}
+  #conv{padding:8px 12px;gap:10px}
+}
 </style>
 </head>
 <body>
