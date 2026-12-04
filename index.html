@@ -282,7 +282,7 @@ const TUTORIAIS = {
   "pesquisar-item": { titulo: "Pesquisar um item na Base-B", passos: [
     ["Dentro da solicitação de compra, no card **Itens**, clique em **Encontrar Item**.", ["Botão Encontrar Item", "solicitacao-6-encontrar-item.png"]],
     ["Pesquise por uma parte do nome, em palavras curtas (ex.: **CANETA**, **LUVA NITRILICA**). As descrições usam abreviações como **P/** (para), **C/** (com) e **S/** (sem), então vale testar variações. Marque o item e clique em **Confirmar**. Item **Inativo** não deve ser usado.", ["Pesquisar, marcar e confirmar", "solicitacao-7-selecionar-item.png"]],
-    ["Se o item não aparecer, ele ainda não está cadastrado. O caminho é pedir o cadastro por chamado no Fluig: **Serviços > Abertura de Chamados > Suprimentos > Cadastro de Produto ou Cadastro de Tipo de Serviços**. O prazo é de até 1 dia útil."],
+    ["Se o item não aparecer, ele ainda não está cadastrado. O caminho é pedir o cadastro por chamado no Service Desk (**servicedesk.grupobarigui.com.br > Assistência > Catálogo de serviços > Cadastro de Produtos** ou **Cadastro de Tipo de serviços**). O prazo é de até 1 dia útil."],
   ]},
   "catalogo": { titulo: "Comprar pelo catálogo", passos: [
     ["No módulo **Compras**, clique em **Catálogo** no menu lateral.", ["Menu Catálogo", "catalogo-1-menu.png"]],
@@ -372,6 +372,72 @@ const TUTORIAIS = {
   "modulos": { titulo: "Trocar de módulo (Compras, Estoque)", passos: [
     ["Clique no **logo**, no canto superior esquerdo, ou no ícone de **quadradinhos** da barra de cima. Aparecem os módulos que você tem permissão para usar.", ["Tela de módulos", "modulos-1-tela.png"]],
     ["Clique em **Acesse** no módulo que precisa. **Compras**: solicitações, pedidos, catálogo e aprovações. **Estoque**: lançar e consultar notas fiscais (Documentos de Entrada). Se um módulo não aparecer, você não tem acesso a ele: o caminho é pedir a liberação por chamado a Suprimentos."],
+  ]},
+  "chamado": { titulo: "Abrir chamado para Suprimentos", passos: [
+    ["Acesse **servicedesk.grupobarigui.com.br** e entre com seu usuário. Confira se embaixo do seu nome aparece **Compras**.", ["Tela inicial do Service Desk", "chamado-1-inicio.png"]],
+    ["Se não aparecer **Compras**, clique na sua **foto**, depois na linha da entidade, pesquise **compras** e clique em **Compras**.", ["Trocar para Compras", "chamado-2-entidade.png"]],
+    ["No menu, clique em **Assistência** e depois em **Catálogo de serviços**.", ["Assistência > Catálogo de serviços", "chamado-3-catalogo.png"]],
+    ["Escolha o formulário do seu pedido (cadastro, cancelamento, divergência de NF, acesso, contrato, dúvidas). Preencha e envie.", ["Formulários de Suprimentos", "chamado-4-formularios.png"]],
+  ]},
+  "chamado-fornecedor": { titulo: "Pedir cadastro de fornecedor", passos: [
+    ["Acesse **servicedesk.grupobarigui.com.br** e entre com seu usuário. Confira se embaixo do seu nome aparece **Compras**.", ["Tela inicial do Service Desk", "chamado-1-inicio.png"]],
+    ["Se não aparecer **Compras**, clique na sua **foto**, depois na linha da entidade, pesquise **compras** e clique em **Compras**.", ["Trocar para Compras", "chamado-2-entidade.png"]],
+    ["No menu, clique em **Assistência** e depois em **Catálogo de serviços**.", ["Assistência > Catálogo de serviços", "chamado-3-catalogo.png"]],
+    ["Clique em **Cadastro de Fornecedores**, preencha os dados do fornecedor e envie.", ["Cadastro de Fornecedores", "chamado-f-fornecedor.png"]],
+  ]},
+  "chamado-produto": { titulo: "Pedir cadastro de produto", passos: [
+    ["Acesse **servicedesk.grupobarigui.com.br** e entre com seu usuário. Confira se embaixo do seu nome aparece **Compras**.", ["Tela inicial do Service Desk", "chamado-1-inicio.png"]],
+    ["Se não aparecer **Compras**, clique na sua **foto**, depois na linha da entidade, pesquise **compras** e clique em **Compras**.", ["Trocar para Compras", "chamado-2-entidade.png"]],
+    ["No menu, clique em **Assistência** e depois em **Catálogo de serviços**.", ["Assistência > Catálogo de serviços", "chamado-3-catalogo.png"]],
+    ["Clique em **Cadastro de Produtos**. Preencha a descrição completa (marca, modelo, medida, cor, quantidade por embalagem), se já foi comprado, se é homologado, para que vai ser usado, link de referência, ramal e foto. Links de Mercado Livre, Amazon, Shopee, Magalu, Shoptime e Google não valem como referência. O prazo é de até 1 dia útil.", ["Cadastro de Produtos", "chamado-f-produto.png"]],
+  ]},
+  "chamado-servico": { titulo: "Pedir cadastro de tipo de serviço", passos: [
+    ["Acesse **servicedesk.grupobarigui.com.br** e entre com seu usuário. Confira se embaixo do seu nome aparece **Compras**.", ["Tela inicial do Service Desk", "chamado-1-inicio.png"]],
+    ["Se não aparecer **Compras**, clique na sua **foto**, depois na linha da entidade, pesquise **compras** e clique em **Compras**.", ["Trocar para Compras", "chamado-2-entidade.png"]],
+    ["No menu, clique em **Assistência** e depois em **Catálogo de serviços**.", ["Assistência > Catálogo de serviços", "chamado-3-catalogo.png"]],
+    ["Clique em **Cadastro de Tipo de serviços**, descreva o serviço e envie. Antes, vale procurar na Base-B: quase sempre já existe um serviço que serve (ex.: mão de obra, manutenção). O prazo é de até 1 dia útil.", ["Cadastro de Tipo de serviços", "chamado-f-servico.png"]],
+  ]},
+  "chamado-cancelamento": { titulo: "Pedir cancelamento de pedido", passos: [
+    ["Acesse **servicedesk.grupobarigui.com.br** e entre com seu usuário. Confira se embaixo do seu nome aparece **Compras**.", ["Tela inicial do Service Desk", "chamado-1-inicio.png"]],
+    ["Se não aparecer **Compras**, clique na sua **foto**, depois na linha da entidade, pesquise **compras** e clique em **Compras**.", ["Trocar para Compras", "chamado-2-entidade.png"]],
+    ["No menu, clique em **Assistência** e depois em **Catálogo de serviços**.", ["Assistência > Catálogo de serviços", "chamado-3-catalogo.png"]],
+    ["Clique em **Cancelamento de Pedido - Base B**, informe o número do pedido e o motivo e envie.", ["Cancelamento de Pedido - Base B", "chamado-f-cancelamento.png"]],
+  ]},
+  "chamado-nf": { titulo: "Avisar divergência entre NF e pedido", passos: [
+    ["Acesse **servicedesk.grupobarigui.com.br** e entre com seu usuário. Confira se embaixo do seu nome aparece **Compras**.", ["Tela inicial do Service Desk", "chamado-1-inicio.png"]],
+    ["Se não aparecer **Compras**, clique na sua **foto**, depois na linha da entidade, pesquise **compras** e clique em **Compras**.", ["Trocar para Compras", "chamado-2-entidade.png"]],
+    ["No menu, clique em **Assistência** e depois em **Catálogo de serviços**.", ["Assistência > Catálogo de serviços", "chamado-3-catalogo.png"]],
+    ["Clique em **Divergência entre NF e Pedido de compra**, anexe a nota fiscal e um print da divergência e envie.", ["Divergência entre NF e Pedido de compra", "chamado-f-nf.png"]],
+  ]},
+  "chamado-acesso": { titulo: "Pedir acesso à Base-B", passos: [
+    ["Acesse **servicedesk.grupobarigui.com.br** e entre com seu usuário. Confira se embaixo do seu nome aparece **Compras**.", ["Tela inicial do Service Desk", "chamado-1-inicio.png"]],
+    ["Se não aparecer **Compras**, clique na sua **foto**, depois na linha da entidade, pesquise **compras** e clique em **Compras**.", ["Trocar para Compras", "chamado-2-entidade.png"]],
+    ["No menu, clique em **Assistência** e depois em **Catálogo de serviços**.", ["Assistência > Catálogo de serviços", "chamado-3-catalogo.png"]],
+    ["Clique em **Acesso ao Base-B**, preencha os dados de quem precisa do acesso e envie. Cada loja ou área tem até 2 solicitantes, e é obrigatório ter o certificado do treinamento de compras.", ["Acesso ao Base-B", "chamado-f-acesso-baseb.png"]],
+  ]},
+  "chamado-lincros": { titulo: "Pedir acesso ao Lincros", passos: [
+    ["Acesse **servicedesk.grupobarigui.com.br** e entre com seu usuário. Confira se embaixo do seu nome aparece **Compras**.", ["Tela inicial do Service Desk", "chamado-1-inicio.png"]],
+    ["Se não aparecer **Compras**, clique na sua **foto**, depois na linha da entidade, pesquise **compras** e clique em **Compras**.", ["Trocar para Compras", "chamado-2-entidade.png"]],
+    ["No menu, clique em **Assistência** e depois em **Catálogo de serviços**.", ["Assistência > Catálogo de serviços", "chamado-3-catalogo.png"]],
+    ["Clique em **Acesso ao Lincros**, preencha os dados de quem precisa do acesso e envie.", ["Acesso ao Lincros", "chamado-f-lincros.png"]],
+  ]},
+  "chamado-duvidas": { titulo: "Enviar dúvida, crítica ou sugestão", passos: [
+    ["Acesse **servicedesk.grupobarigui.com.br** e entre com seu usuário. Confira se embaixo do seu nome aparece **Compras**.", ["Tela inicial do Service Desk", "chamado-1-inicio.png"]],
+    ["Se não aparecer **Compras**, clique na sua **foto**, depois na linha da entidade, pesquise **compras** e clique em **Compras**.", ["Trocar para Compras", "chamado-2-entidade.png"]],
+    ["No menu, clique em **Assistência** e depois em **Catálogo de serviços**.", ["Assistência > Catálogo de serviços", "chamado-3-catalogo.png"]],
+    ["Clique em **Dúvidas, Críticas e Sugestões**, escreva sua mensagem e envie.", ["Dúvidas, Críticas e Sugestões", "chamado-f-duvidas.png"]],
+  ]},
+  "chamado-aditivo": { titulo: "Pedir aditivo de contrato", passos: [
+    ["Acesse **servicedesk.grupobarigui.com.br** e entre com seu usuário. Confira se embaixo do seu nome aparece **Compras**.", ["Tela inicial do Service Desk", "chamado-1-inicio.png"]],
+    ["Se não aparecer **Compras**, clique na sua **foto**, depois na linha da entidade, pesquise **compras** e clique em **Compras**.", ["Trocar para Compras", "chamado-2-entidade.png"]],
+    ["No menu, clique em **Assistência** e depois em **Catálogo de serviços**.", ["Assistência > Catálogo de serviços", "chamado-3-catalogo.png"]],
+    ["Clique em **Aditivos de Contratos - Base B**, informe o contrato e o que muda e envie.", ["Aditivos de Contratos - Base B", "chamado-f-aditivo.png"]],
+  ]},
+  "chamado-contrato": { titulo: "Pedir novo contrato", passos: [
+    ["Acesse **servicedesk.grupobarigui.com.br** e entre com seu usuário. Confira se embaixo do seu nome aparece **Compras**.", ["Tela inicial do Service Desk", "chamado-1-inicio.png"]],
+    ["Se não aparecer **Compras**, clique na sua **foto**, depois na linha da entidade, pesquise **compras** e clique em **Compras**.", ["Trocar para Compras", "chamado-2-entidade.png"]],
+    ["No menu, clique em **Assistência** e depois em **Catálogo de serviços**.", ["Assistência > Catálogo de serviços", "chamado-3-catalogo.png"]],
+    ["Clique em **Novo Contrato - Base B**, preencha os dados do contrato e envie.", ["Novo Contrato - Base B", "chamado-f-contrato.png"]],
   ]},
 };
 
@@ -623,7 +689,7 @@ async function puxaSup() {
     supico.hidden = false;
     if (!modoSup) { supico.classList.toggle("novo", r.naoVisto); if (r.status === "encerrado" && !r.naoVisto) { sup = null; guardaSup(); supico.hidden = true; } return; }
     supTxt.innerHTML = r.atendente ? "🟢 Você está falando com <b>" + esc(r.atendente.nome) + " · Suprimentos</b>" : (r.status === "encerrado" ? "Atendimento encerrado" : "⏳ Aguardando alguém do suporte...");
-    for (const m of r.msgs) { mostraMsgSup(m); ultimoId = Math.max(ultimoId, m.id); }
+    for (const m of r.msgs) { if (m.id <= ultimoId) continue; mostraMsgSup(m); ultimoId = m.id; }
     if (r.status === "encerrado") {
       sup = null; guardaSup(); supico.hidden = true; saiSup();
       falaBot("<p>Seu atendimento foi encerrado. Se precisar de mais alguma coisa, é só perguntar por aqui.</p>");
