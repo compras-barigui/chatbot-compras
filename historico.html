@@ -64,6 +64,15 @@ main{flex:1;display:flex;min-height:0}
 .form .bt{all:unset;cursor:pointer;border-radius:10px;padding:9px 16px;font-weight:600;font-size:14px;border:1px solid #c7cdf0;color:var(--azul);background:#fff}
 .form .bt.forte{background:var(--azul);color:#fff;border-color:var(--azul)}.form .bt.ruim{color:#b91c1c;border-color:#f3c2c2}
 .form textarea{flex-shrink:0;resize:vertical}
+.ajF{position:fixed;inset:0;background:rgba(15,20,60,.55);display:grid;place-items:center;z-index:50;padding:16px}
+.ajC{background:#fff;border-radius:16px;padding:20px 22px;width:min(360px,100%);display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
+.ajC h3{margin:0}.ajC p{margin:0;color:var(--cinza);font-size:13.5px}
+.ajP{width:240px;height:240px;border-radius:50%;overflow:hidden;position:relative;background:#fff;box-shadow:0 0 0 3px var(--azul);cursor:grab;touch-action:none;flex:none}
+.ajP img{position:absolute;max-width:none;user-select:none;pointer-events:none}
+.ajZ{display:flex;align-items:center;gap:8px;width:100%}.ajZ input{flex:1}
+.ajB{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+.ajB .bt{all:unset;cursor:pointer;border-radius:10px;padding:9px 16px;font-weight:600;font-size:14px;border:1px solid #c7cdf0;color:var(--azul);background:#fff}.ajB .bt.forte{background:var(--azul);color:#fff}
+.ajMini{width:46px;height:46px;border-radius:50%;background:#fff center/cover;border:1px solid #c7cdf0}
 .prev{border:1px solid #c7cdf0;border-radius:12px;background:#f4f5fb;padding:12px 14px;font-size:14px;line-height:1.5}.prev .pt{font-weight:700}.prev .pt span{color:#d99a00}.prev .pn{font-weight:700;color:var(--azul);margin-bottom:6px}
 .form .ok{color:#166534;font-size:13.5px;min-height:18px}.form .er{color:#b91c1c;font-size:13.5px;min-height:18px}
 .fotoP{width:72px;height:72px;border-radius:50%;background:#e8ebfa center/cover no-repeat;border:1px solid #c7cdf0;display:grid;place-items:center;font-weight:800;color:var(--azul)}
@@ -282,6 +291,45 @@ function reduzFoto(f, lado) {
     i.onerror = () => { URL.revokeObjectURL(url); erro(new Error("Imagem inválida")); }; i.src = url;
   });
 }
+// abre uma janela para ajustar zoom e posição da foto antes de usar (arrastar + zoom)
+function ajustaFoto(f) {
+  return new Promise((ok, erro) => {
+    if (!f) return erro(new Error("Nenhuma imagem escolhida"));
+    const url = URL.createObjectURL(f), i = new Image();
+    i.onerror = () => { URL.revokeObjectURL(url); erro(new Error("Imagem inválida")); };
+    i.onload = () => {
+      const T = 240, W = i.naturalWidth, H = i.naturalHeight, base = Math.max(T / W, T / H);
+      let z = 1, x, y;
+      const fx = document.createElement("div"); fx.className = "ajF";
+      fx.innerHTML = '<div class="ajC"><h3>Ajustar foto</h3><p>Arraste a imagem para posicionar e use o zoom. O que fica dentro do círculo é o que aparece.</p>'
+        + '<div class="ajP" id="ajP"><img id="ajI" alt="" draggable="false"></div>'
+        + '<div class="ajZ"><span>➖</span><input type="range" id="ajZ" min="0.3" max="4" step="0.01" value="1"><span>➕</span></div>'
+        + '<div class="ajB"><span class="ajMini" id="ajM"></span><button class="bt" id="ajX">Cancelar</button><button class="bt forte" id="ajOk">Usar esta foto</button></div></div>';
+      document.body.appendChild(fx);
+      const im = fx.querySelector("#ajI"), pal = fx.querySelector("#ajP"), mini = fx.querySelector("#ajM");
+      im.src = url;
+      const tam = () => [W * base * z, H * base * z];
+      const desenha = () => { const [w, h] = tam(); im.style.width = w + "px"; im.style.height = h + "px"; im.style.left = x + "px"; im.style.top = y + "px"; mini.style.backgroundImage = "url(" + gera(96) + ")"; };
+      const centra = () => { const [w, h] = tam(); x = (T - w) / 2; y = (T - h) / 2; };
+      centra(); 
+      function gera(lado) {
+        const c = document.createElement("canvas"); c.width = c.height = lado; const g = c.getContext("2d"), k = lado / T, [w, h] = tam();
+        g.fillStyle = "#fff"; g.fillRect(0, 0, lado, lado); g.drawImage(i, x * k, y * k, w * k, h * k); return c.toDataURL("image/jpeg", 0.9);
+      }
+      fx.querySelector("#ajZ").oninput = e => { const [w0, h0] = tam(), cx = T / 2 - x, cy = T / 2 - y; z = +e.target.value; const [w, h] = tam(); x = T / 2 - cx * w / w0; y = T / 2 - cy * h / h0; desenha(); };
+      let arr = null;
+      pal.onpointerdown = e => { arr = { px: e.clientX, py: e.clientY, x, y }; pal.setPointerCapture(e.pointerId); };
+      pal.onpointermove = e => { if (!arr) return; x = arr.x + e.clientX - arr.px; y = arr.y + e.clientY - arr.py; desenha(); };
+      pal.onpointerup = pal.onpointercancel = () => { arr = null; };
+      pal.onwheel = e => { e.preventDefault(); const r = fx.querySelector("#ajZ"); r.value = Math.min(4, Math.max(0.3, z * (e.deltaY < 0 ? 1.08 : 0.92))); r.oninput({ target: r }); };
+      const fecha = () => { fx.remove(); URL.revokeObjectURL(url); };
+      fx.querySelector("#ajX").onclick = () => { fecha(); erro(new Error("")); };
+      fx.querySelector("#ajOk").onclick = () => { const d = gera(256); fecha(); ok(d); };
+      desenha();
+    };
+    i.src = url;
+  });
+}
 let atendentes = [], cfgSup = {};
 async function telaSuporte(sel) {
   [atendentes, cfgSup] = await Promise.all([apiAdm("/admin/atendentes"), apiAdm("/admin/config")]);
@@ -316,7 +364,7 @@ function formAtendente(a) {
   mostra();
   document.getElementById("voltar").onclick = () => main.classList.remove("abriu");
   document.getElementById("tf").onclick = () => document.getElementById("ff").click();
-  document.getElementById("ff").onchange = async e => { try { foto = await reduzFoto(e.target.files[0], 200); mostra(); } catch (er) { document.getElementById("er").textContent = er.message; } };
+  document.getElementById("ff").onchange = async e => { const arq = e.target.files[0]; e.target.value = ""; try { foto = await ajustaFoto(arq); mostra(); } catch (er) { document.getElementById("er").textContent = er.message; } };
   document.getElementById("rf").onclick = () => { foto = ""; mostra(); };
   document.getElementById("sv").onclick = async () => {
     const ok = document.getElementById("ok"), er = document.getElementById("er"); ok.textContent = er.textContent = "";
@@ -363,7 +411,7 @@ function formRobo() {
   mostra();
   document.getElementById("voltar").onclick = () => main.classList.remove("abriu");
   document.getElementById("tf").onclick = () => document.getElementById("ff").click();
-  document.getElementById("ff").onchange = async e => { try { foto = await reduzFoto(e.target.files[0], 200); mostra(); } catch (er) { document.getElementById("er").textContent = er.message; } };
+  document.getElementById("ff").onchange = async e => { const arq = e.target.files[0]; e.target.value = ""; try { foto = await ajustaFoto(arq); mostra(); } catch (er) { document.getElementById("er").textContent = er.message; } };
   document.getElementById("rf").onclick = () => { foto = ""; mostra(); };
   document.getElementById("sv").onclick = async () => { try { cfgSup = await apiAdm("/admin/config", { fotoRobo: foto }); document.getElementById("ok").textContent = "Salvo. Aparece no chat na próxima vez que a página abrir."; } catch (e) { document.getElementById("er").textContent = e.message; } };
 }
