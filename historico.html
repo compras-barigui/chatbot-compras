@@ -63,6 +63,8 @@ main{flex:1;display:flex;min-height:0}
 .form .lin{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .form .bt{all:unset;cursor:pointer;border-radius:10px;padding:9px 16px;font-weight:600;font-size:14px;border:1px solid #c7cdf0;color:var(--azul);background:#fff}
 .form .bt.forte{background:var(--azul);color:#fff;border-color:var(--azul)}.form .bt.ruim{color:#b91c1c;border-color:#f3c2c2}
+.form textarea{flex-shrink:0;resize:vertical}
+.prev{border:1px solid #c7cdf0;border-radius:12px;background:#f4f5fb;padding:12px 14px;font-size:14px;line-height:1.5}.prev .pt{font-weight:700}.prev .pt span{color:#d99a00}.prev .pn{font-weight:700;color:var(--azul);margin-bottom:6px}
 .form .ok{color:#166534;font-size:13.5px;min-height:18px}.form .er{color:#b91c1c;font-size:13.5px;min-height:18px}
 .fotoP{width:72px;height:72px;border-radius:50%;background:#e8ebfa center/cover no-repeat;border:1px solid #c7cdf0;display:grid;place-items:center;font-weight:800;color:var(--azul)}
 .it .mini{width:30px;height:30px;border-radius:50%;background:#e8ebfa center/cover no-repeat;float:left;margin-right:10px;display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--azul)}
@@ -289,7 +291,7 @@ async function telaSuporte(sel) {
   ligaAbasVelhas();
   const itens = document.getElementById("itens");
   const novo = document.createElement("button"); novo.className = "it"; novo.innerHTML = "<b>＋ Novo atendente</b><small>Cadastrar alguém para atender</small>"; novo.onclick = () => formAtendente(null); itens.appendChild(novo);
-  const robo = document.createElement("button"); robo.className = "it"; robo.innerHTML = "<b>🤖 Foto do robô e configurações</b><small>Imagem do assistente, horário e avisos</small>"; robo.onclick = formRobo; itens.appendChild(robo);
+  const robo = document.createElement("button"); robo.className = "it"; robo.innerHTML = "<b>🤖 Robô: nome, apresentação e foto</b><small>Como ele se chama e se apresenta, imagem, horário e avisos</small>"; robo.onclick = formRobo; itens.appendChild(robo);
   for (const a of atendentes) {
     const b = document.createElement("button"); b.className = "it";
     const ini = a.nome.split(" ").map(x => x[0]).slice(0, 2).join("").toUpperCase();
@@ -328,10 +330,35 @@ function formAtendente(a) {
 function formRobo() {
   let foto = cfgSup.fotoRobo || "";
   const p = document.getElementById("painel");
-  p.innerHTML = '<button class="voltar" id="voltar">← Voltar</button><h3>🤖 Foto do robô</h3><p>Aparece ao lado das respostas da IA. Sem foto, fica o robozinho azul.</p>'
+  const tx = cfgSup.textos || {}, pd = cfgSup.padrao || {};
+  p.innerHTML = '<button class="voltar" id="voltar">← Voltar</button>'
+    + '<h3>✏️ Nome e apresentação</h3><p>Muda na hora para todo mundo, sem subir arquivo.</p>'
+    + '<label>Nome do robô</label><textarea id="tn" rows="1" maxlength="40">' + esc(tx.nome || "") + '</textarea>'
+    + '<label>Como ele se apresenta (primeira mensagem)</label><p>Começa sozinho com "Bom dia! 👋". Escreva {nome} onde quiser o nome em negrito.</p><textarea id="ta" rows="3" maxlength="400">' + esc(tx.apresentacao || "") + '</textarea>'
+    + '<label>Título do lado esquerdo</label><p>A palavra entre *asteriscos* fica amarela.</p><textarea id="tt" rows="1" maxlength="80">' + esc(tx.titulo || "") + '</textarea>'
+    + '<label>Frase embaixo do título</label><textarea id="tf2" rows="2" maxlength="200">' + esc(tx.frase || "") + '</textarea>'
+    + '<label>Prévia</label><div class="prev"><div class="pn" id="pvN"></div><div class="pt" id="pvT"></div><div id="pvF" style="color:var(--cinza);margin-bottom:8px"></div><div id="pvA"></div></div>'
+    + '<div class="lin"><button class="bt forte" id="svT">Salvar nome e apresentação</button><button class="bt ruim" id="pdT">Voltar ao padrão</button></div><div class="ok" id="okT"></div><div class="er" id="erT"></div>'
+    + '<h3>🤖 Foto do robô</h3><p>Aparece ao lado das respostas da IA. Sem foto, fica o robozinho azul.</p>'
     + '<div class="lin"><div class="fotoP" id="fp"></div><button class="bt" id="tf">📷 Escolher imagem</button><button class="bt ruim" id="rf">Voltar ao robozinho</button><input type="file" id="ff" accept="image/*" hidden></div>'
     + '<div class="lin"><button class="bt forte" id="sv">Salvar</button></div><div class="ok" id="ok"></div><div class="er" id="er"></div>'
     + '<h3>Configurações do suporte</h3><div class="status">🕒 Horário: ' + esc(cfgSup.horario || "") + "<br>💬 Aviso no Google Chat: " + (cfgSup.chat ? "✅ ligado" : "⚠️ não ligado (falta o CHAT_WEBHOOK)") + "<br>📧 E-mail de aviso: " + (cfgSup.email ? "✅ ligado" : "⚠️ não ligado (falta o EMAIL_URL)") + "</div>";
+  const cT = { nome: "tn", apresentacao: "ta", titulo: "tt", frase: "tf2" }, val = k => document.getElementById(cT[k]).value.trim();
+  const prevT = () => {
+    const nm = val("nome") || pd.nome || "";
+    document.getElementById("pvN").textContent = "Topo do chat: " + nm;
+    document.getElementById("pvT").innerHTML = esc(val("titulo") || pd.titulo || "").replace(/\*(.+?)\*/g, "<span>$1</span>");
+    document.getElementById("pvF").textContent = val("frase") || pd.frase || "";
+    document.getElementById("pvA").innerHTML = "Bom dia! 👋 " + esc(val("apresentacao") || pd.apresentacao || "").replace(/\{nome\}/g, "<b>" + esc(nm) + "</b>") + "<br>Para começarmos, pode me dizer seu <b>nome e sobrenome</b>?";
+  };
+  Object.values(cT).forEach(id => document.getElementById(id).oninput = prevT); prevT();
+  document.getElementById("pdT").onclick = () => { for (const k in cT) document.getElementById(cT[k]).value = pd[k] || ""; prevT(); };
+  document.getElementById("svT").onclick = async () => {
+    const okT = document.getElementById("okT"), erT = document.getElementById("erT"); okT.textContent = erT.textContent = "";
+    if (!val("nome")) { erT.textContent = "Preencha o nome do robô."; return; }
+    const textos = {}; for (const k in cT) textos[k] = val(k);
+    try { cfgSup = await apiAdm("/admin/config", { textos }); okT.textContent = "Salvo. Aparece no chat na próxima vez que a página abrir."; } catch (e) { erT.textContent = e.message; }
+  };
   const fp = document.getElementById("fp"), mostra = () => { fp.style.backgroundImage = foto ? "url(" + foto + ")" : ""; fp.textContent = foto ? "" : "🤖"; };
   mostra();
   document.getElementById("voltar").onclick = () => main.classList.remove("abriu");
