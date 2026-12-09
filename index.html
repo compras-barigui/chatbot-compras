@@ -162,7 +162,7 @@ textarea{max-height:min(160px,22vh);padding:clamp(8px,1.6vh,14px) 18px}
 #entrarG.on{display:grid}
 #entrarG .cx{background:#fff;border-radius:18px;padding:28px 26px;width:min(400px,100%);text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 #entrarG .cx img{height:58px}#entrarG h2{margin:4px 0 0;font-size:20px;color:#1b2466}#entrarG p{margin:0;color:#6b7280;font-size:14px;line-height:1.5}
-#entrarG .msg{font-size:14px;line-height:1.5;border-radius:10px;padding:10px 12px;display:none}#entrarG .msg.on{display:block}#entrarG .btRamais{display:block;margin-top:10px;text-align:center;background:#1a73e8;color:#fff;border-radius:20px;padding:9px 14px;font-weight:600;text-decoration:none}
+#entrarG .msg{font-size:14px;line-height:1.5;border-radius:10px;padding:10px 12px;display:none}#entrarG .msg.on{display:block}#avConferir{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:50;max-width:min(560px,calc(100vw - 24px));box-sizing:border-box;background:#fff7e0;color:#6b4e00;border:1px solid #f0c94a;border-radius:12px;padding:10px 36px 10px 14px;font-size:13px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.15)}#avConferir a{color:#1a56db;font-weight:700;margin-left:4px}#avConferir button{all:unset;cursor:pointer;position:absolute;right:12px;top:9px;font-size:14px}#entrarG .btRamais{display:block;margin-top:10px;text-align:center;background:#1a73e8;color:#fff;border-radius:20px;padding:9px 14px;font-weight:600;text-decoration:none}
 #entrarG .msg.am{background:#fff8e1;color:#8a6200}#entrarG .msg.vm{background:#fde7dd;color:#b91c1c}
 #gBotao{min-height:44px}
 .vazio .apr b{display:inline}
@@ -650,6 +650,13 @@ function mostraQuem() {
   if (!login) { q.hidden = true; return; }
   q.hidden = false; q.innerHTML = "Conectado como <b>" + esc(login.email) + '</b><button id="sairG">Sair</button>';
   document.getElementById("sairG").onclick = sair;
+  let av = document.getElementById("avConferir");
+  if (!login.conferir) { if (av) av.remove(); return; }
+  if (!av) { av = document.createElement("div"); av.id = "avConferir"; document.body.appendChild(av); }
+  const lk = typeof login.conferir === "string" ? login.conferir : "";
+  av.innerHTML = "⚠️ Seu cartão na Agenda de Ramais ainda não teve os dados conferidos. Confira e confirme por lá, por favor."
+    + (lk ? ' <a href="' + esc(lk) + '" target="_blank" rel="noopener">Conferir agora</a>' : "") + '<button title="Fechar">✕</button>';
+  av.querySelector("button").onclick = () => { delete login.conferir; try { localStorage.setItem("login", JSON.stringify(login)); } catch {} av.remove(); };
 }
 function sair() { login = null; nome = ""; try { localStorage.removeItem("login"); } catch {} mostraQuem(); try { google.accounts.id.disableAutoSelect(); } catch {} preparaLogin(cfg.googleId || localStorage.getItem("googleId")); }
 let gsiCarregado = false;
@@ -675,7 +682,7 @@ async function entrouGoogle(resp) {
     const r = await fetch(MEIO_DE_CAMPO + "/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credencial: resp.credential }) });
     const j = await r.json().catch(() => ({}));
     if (j.token) {
-      login = { token: j.token, nome: j.nome, email: j.email }; nome = j.nome;
+      login = { token: j.token, nome: j.nome, email: j.email }; nome = j.nome; if (j.conferir) login.conferir = j.conferir;
       try { localStorage.setItem("login", JSON.stringify(login)); } catch {}
       document.getElementById("entrarG").classList.remove("on"); document.getElementById("gMsg").className = "msg";
       mostraQuem(); if (!historico.length) vazio(); return;
