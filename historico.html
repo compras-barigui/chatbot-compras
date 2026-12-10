@@ -156,6 +156,11 @@ body.logado main{background:var(--fundo)}
   #menu .rod{margin:0;border:0;padding:0 6px}
   .area .lista{width:100%}
 }
+.sw{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--linha);border-radius:14px;padding:16px 18px;width:100%}
+.sw:hover{border-color:#c7cdf0}.sw .tg{width:58px;height:32px;border-radius:20px;background:#16a34a;position:relative;flex:none;transition:background .2s}.sw .tg i{position:absolute;top:3px;left:29px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.sw.fe .tg{background:#dc2626}.sw.fe .tg i{left:3px}.sw b{font-size:16px;display:block;color:#166534}.sw.fe b{color:#b91c1c}.sw small{color:var(--cinza);font-size:13px}
+.lt{display:flex;flex-direction:column;gap:6px}.lt div{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--linha);border-radius:10px;padding:8px 12px;font-size:14px;word-break:break-all}.lt div button{all:unset;cursor:pointer;margin-left:auto;color:#b91c1c;font-size:13px;font-weight:600}
+.form input.ip{padding:9px 12px;border:1px solid #c7cdf0;border-radius:10px;font:inherit;font-size:14px;min-width:0}
 .subabas{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.subabas button{all:unset;cursor:pointer;white-space:nowrap;font-size:12px;font-weight:600;padding:5px 9px;border-radius:20px;border:1px solid #d6dbee;color:var(--azul);background:#fff}
 .subabas button.on{background:var(--azul);color:#fff;border-color:var(--azul)}
 .subabas.orig{margin-top:8px;border-bottom:1px solid var(--linha);gap:0;flex-wrap:nowrap}.subabas.orig button{border:0;border-radius:0;background:none;padding:8px 12px;font-size:13px;color:var(--cinza);box-shadow:inset 0 -2px 0 transparent}.subabas.orig button.on{background:none;color:var(--azul);box-shadow:inset 0 -3px 0 var(--azul)}.subabas .pend{background:var(--amarelo);color:var(--azul2);border-radius:20px;padding:0 6px;font-size:11px;margin-left:4px}.subabas button i{font-style:normal;opacity:.75;margin-left:4px}
@@ -245,12 +250,12 @@ function montaCasca() {
   const m = document.getElementById("main");
   m.innerHTML = '<nav id="menu"><div class="marca"><img src="' + LOGO + '" alt=""><div>Painel do Assistente<small>Suprimentos · Grupo Barigüi</small></div></div>'
     + '<div class="sep">Conversas</div><button id="abaH">💬 Histórico <b id="nH"></b></button><button id="abaL">🗑 Lixeira <b id="nL"></b></button><button id="abaF">⭐ Mais perguntados</button>'
-    + '<div class="sep">Equipe</div><button id="abaS">🙋 Suporte <b class="al" id="nS"></b></button><button id="abaP">🧠 Aprendizados <b class="al" id="nP"></b></button><button id="abaA">🔐 Acessos <b class="al" id="nA"></b></button><button id="abaR">🤖 Robô e textos</button>'
+    + '<div class="sep">Equipe</div><button id="abaS">🙋 Suporte <b class="al" id="nS"></b></button><button id="abaP">🧠 Aprendizados <b class="al" id="nP"></b></button><button id="abaA">🔐 Acessos <b class="al" id="nA"></b></button><button id="abaR">🤖 Robô e textos</button><button id="abaM">🛠️ Manutenção <b class="al" id="nM"></b></button>'
     + '<div class="rod"><button id="atualiza2">↻ Atualizar</button><button id="sair">Sair</button></div></nav><div class="area" id="area"></div>';
   main = document.getElementById("area");
   const vai = md => () => { modo = md; entra(); };
   document.getElementById("abaH").onclick = vai(""); document.getElementById("abaL").onclick = vai("lixeira"); document.getElementById("abaF").onclick = vai("faq");
-  document.getElementById("abaS").onclick = vai("suporte"); document.getElementById("abaP").onclick = vai("aprend"); document.getElementById("abaR").onclick = vai("robo"); document.getElementById("abaA").onclick = vai("acessos");
+  document.getElementById("abaS").onclick = vai("suporte"); document.getElementById("abaP").onclick = vai("aprend"); document.getElementById("abaR").onclick = vai("robo"); document.getElementById("abaA").onclick = vai("acessos"); document.getElementById("abaM").onclick = vai("manut");
   document.getElementById("atualiza2").onclick = () => { cache = {}; entra(); };
   document.getElementById("sair").onclick = bloqueia;
   // já carrega as outras abas por trás, para trocar de aba sem esperar
@@ -262,13 +267,13 @@ function montaCasca() {
   }, 300);
 }
 function marcaMenu() {
-  const id = { "": "abaH", lixeira: "abaL", faq: "abaF", suporte: "abaS", aprend: "abaP", robo: "abaR", acessos: "abaA" }[modo];
+  const id = { "": "abaH", lixeira: "abaL", faq: "abaF", suporte: "abaS", aprend: "abaP", robo: "abaR", acessos: "abaA", manut: "abaM" }[modo];
   document.querySelectorAll("#menu button").forEach(b => b.classList.toggle("on", b.id === id));
 }
 function contadores() {
   api("?resumo=1").then(r => {
     const p = (id, n) => { const e = document.getElementById(id); if (e) e.textContent = n ? n : ""; };
-    resumo = r; p("nH", r.historico); p("nL", r.lixeira); p("nS", r.suporte); p("nP", r.aprend); p("nA", r.acessos);
+    resumo = r; p("nH", r.historico); p("nL", r.lixeira); p("nS", r.suporte); p("nP", r.aprend); p("nA", r.acessos); p("nM", r.fechado ? "🔒" : "");
   }).catch(() => {});
 }
 let pedidoAtual = 0;
@@ -287,6 +292,7 @@ async function entra() {
     if (md === "aprend") { if (ainda()) await telaAprend(); return; }
     if (md === "robo") { if (ainda()) await telaRobo(); return; }
     if (md === "acessos") { if (ainda()) await telaAcessos(); return; }
+    if (md === "manut") { if (ainda()) await telaManutAdm(); return; }
     if (md === "faq") { const f = await pega("faq" + dias, () => api("?faq=1&dias=" + dias), n => { if (ainda() && !document.querySelector(".it.sel")) { faq = n; telaFaq(); } }); if (!ainda()) return; faq = f; return telaFaq(); }
     const chave = md ? "lixeira" : "lista";
     const l = await pega(chave, () => api(md ? "?lixeira=1" : ""), n => { if (ainda() && !document.querySelector(".cc.sel")) { lista = n; tela(); } });
@@ -338,6 +344,51 @@ function telaFaq() {
   });
 }
 
+// ===== MANUTENÇÃO: abrir/fechar o site e e-mails liberados para teste =====
+async function telaManutAdm() {
+  const m = await apiAdm("/admin/manutencao");
+  if (modo !== "manut") return;
+  main.classList.remove("abriu");
+  let lista = [...(m.lista || [])], fechado = !!m.fechado;
+  main.innerHTML = '<div class="lista"><div class="topo"><h2>Manutenção</h2><p>Abra ou feche o chat para todo mundo. Com o site fechado, só os e-mails da lista de teste entram. Vale na hora.</p></div>'
+    + '<div class="form" style="max-width:none;padding:16px"><button class="sw" id="chave"><span class="tg"><i></i></span><span><b id="chT"></b><small id="chS"></small></span></button><div class="er" id="er1"></div></div></div>'
+    + '<div class="ver"><div class="form" id="painel"><button class="voltar" id="voltar">← Voltar</button><h3>Tela de manutenção</h3><p>O que aparece para quem não está liberado.</p>'
+    + '<label>Mensagem</label><textarea id="mm" rows="3"></textarea><label>Previsão de volta (opcional)</label><input class="ip" id="mv" maxlength="80" placeholder="Ex.: Hoje às 14:00">'
+    + '<h3 style="margin-top:14px">E-mails liberados para teste <span id="nl" style="font-size:12px;color:var(--cinza);font-weight:600"></span></h3><p>Só eles entram com o site fechado (e precisam ter o cartão da Agenda em dia). <b>Coloque o seu e-mail aqui</b> para não ficar de fora.</p>'
+    + '<div class="lin"><input class="ip" id="me" style="flex:1" placeholder="email@grupobarigui.com.br"><button class="bt forte" id="add">＋ Liberar</button></div><div class="lt" id="lt"></div>'
+    + '<div class="lin" style="margin-top:6px"><button class="bt forte" id="sv">Salvar</button></div><div class="ok" id="ok"></div><div class="er" id="er"></div></div></div>';
+  document.getElementById("mm").value = m.msg || m.padrao || ""; document.getElementById("mv").value = m.volta || "";
+  document.getElementById("voltar").onclick = () => main.classList.remove("abriu");
+  const desenhaChave = () => {
+    const c = document.getElementById("chave"); c.classList.toggle("fe", fechado);
+    document.getElementById("chT").textContent = fechado ? "🔒 Site FECHADO" : "🔓 Site ABERTO";
+    document.getElementById("chS").textContent = fechado ? (m.desde ? "Desde " + dataBR(m.desde) + " · " : "") + "quem não está na lista vê a tela de manutenção. Clique para abrir." : "Todo mundo entra normalmente. Clique para fechar.";
+  };
+  const desenhaLista = () => {
+    document.getElementById("nl").textContent = lista.length;
+    const lt = document.getElementById("lt"); lt.innerHTML = lista.length ? "" : '<p style="color:#8a6200">Nenhum e-mail ainda.</p>';
+    lista.forEach((e, i) => { const d = document.createElement("div"); d.innerHTML = "👤 " + esc(e) + "<button>Tirar</button>"; d.querySelector("button").onclick = () => { lista.splice(i, 1); desenhaLista(); }; lt.appendChild(d); });
+  };
+  const adiciona = () => {
+    const i = document.getElementById("me"), e = i.value.toLowerCase().trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { document.getElementById("er").textContent = "E-mail inválido."; return; }
+    document.getElementById("er").textContent = ""; if (!lista.includes(e)) lista.push(e); i.value = ""; desenhaLista();
+  };
+  document.getElementById("add").onclick = adiciona;
+  document.getElementById("me").onkeydown = e => { if (e.key === "Enter") adiciona(); };
+  const salva = async (novoFechado, onde) => {
+    ["ok", "er", "er1"].forEach(id => document.getElementById(id).textContent = "");
+    try {
+      const r = await apiAdm("/admin/manutencao", { fechado: novoFechado, msg: document.getElementById("mm").value, volta: document.getElementById("mv").value, lista });
+      Object.assign(m, r); fechado = !!r.fechado; lista = [...r.lista]; desenhaChave(); desenhaLista(); contadores();
+      document.getElementById("ok").textContent = onde === "chave" ? (fechado ? "Site fechado." : "Site aberto.") : "Salvo.";
+      if (onde === "chave") document.getElementById("er1").innerHTML = '<span style="color:#166534">' + (fechado ? "Site fechado. Só a lista de teste entra." : "Site aberto para todos.") + "</span>";
+    } catch (e) { document.getElementById(onde === "chave" ? "er1" : "er").textContent = e.message; }
+  };
+  document.getElementById("chave").onclick = () => salva(!fechado, "chave");
+  document.getElementById("sv").onclick = () => salva(fechado, "sv");
+  desenhaChave(); desenhaLista();
+}
 // ===== HISTÓRICO: abas "Conversas com a IA" e "Suporte" =====
 function subabasHist() {
   const n = k => (k in resumo ? "<i>" + resumo[k] + "</i>" : "");
