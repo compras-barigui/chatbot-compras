@@ -160,7 +160,7 @@ body.logado main{background:var(--fundo)}
 .sw:hover{border-color:#c7cdf0}.sw .tg{width:58px;height:32px;border-radius:20px;background:#16a34a;position:relative;flex:none;transition:background .2s}.sw .tg i{position:absolute;top:3px;left:29px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
 .sw.fe .tg{background:#dc2626}.sw.fe .tg i{left:3px}.sw b{font-size:16px;display:block;color:#166534}.sw.fe b{color:#b91c1c}.sw small{color:var(--cinza);font-size:13px}
 .lt{display:flex;flex-direction:column;gap:6px}.lt div{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--linha);border-radius:10px;padding:8px 12px;font-size:14px;word-break:break-all}.lt div button{all:unset;cursor:pointer;margin-left:auto;color:#b91c1c;font-size:13px;font-weight:600}
-.form input.ip{padding:9px 12px;border:1px solid #c7cdf0;border-radius:10px;font:inherit;font-size:14px;min-width:0}
+.form input.ip,.form select.ip{padding:9px 12px;border:1px solid #c7cdf0;border-radius:10px;font:inherit;font-size:14px;min-width:0}
 .subabas{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.subabas button{all:unset;cursor:pointer;white-space:nowrap;font-size:12px;font-weight:600;padding:5px 9px;border-radius:20px;border:1px solid #d6dbee;color:var(--azul);background:#fff}
 .subabas button.on{background:var(--azul);color:#fff;border-color:var(--azul)}
 .subabas.orig{margin-top:8px;border-bottom:1px solid var(--linha);gap:0;flex-wrap:nowrap}.subabas.orig button{border:0;border-radius:0;background:none;padding:8px 12px;font-size:13px;color:var(--cinza);box-shadow:inset 0 -2px 0 transparent}.subabas.orig button.on{background:none;color:var(--azul);box-shadow:inset 0 -3px 0 var(--azul)}.subabas .pend{background:var(--amarelo);color:var(--azul2);border-radius:20px;padding:0 6px;font-size:11px;margin-left:4px}.subabas button i{font-style:normal;opacity:.75;margin-left:4px}
@@ -351,7 +351,10 @@ async function telaManutAdm() {
   main.classList.remove("abriu");
   let lista = [...(m.lista || [])], fechado = !!m.fechado;
   main.innerHTML = '<div class="lista"><div class="topo"><h2>Manutenção</h2><p>Abra ou feche o chat para todo mundo. Com o site fechado, só os e-mails da lista de teste entram. Vale na hora.</p></div>'
-    + '<div class="form" style="max-width:none;padding:16px"><button class="sw" id="chave"><span class="tg"><i></i></span><span><b id="chT"></b><small id="chS"></small></span></button><div class="er" id="er1"></div></div></div>'
+    + '<div class="form" style="max-width:none;padding:16px"><button class="sw" id="chave"><span class="tg"><i></i></span><span><b id="chT"></b><small id="chS"></small></span></button><div class="er" id="er1"></div></div>'
+    + '<div class="form" style="max-width:none;padding:0 16px 16px"><h3>👥 Compradores (da Agenda)</h3><p id="cpEm">Carregando...</p>'
+    + '<label>Atualizar a cada</label><select class="ip" id="cpInt"><option value="10">10 segundos (teste)</option><option value="60">1 minuto</option><option value="300">5 minutos</option><option value="1800">30 minutos</option></select>'
+    + '<div class="lin"><button class="bt forte" id="cpAgora">↻ Atualizar agora</button></div><div class="ok" id="cpOk"></div><div class="er" id="cpEr"></div><div class="lt" id="cpLista"></div></div></div>'
     + '<div class="ver"><div class="form" id="painel"><button class="voltar" id="voltar">← Voltar</button><h3>Tela de manutenção</h3><p>O que aparece para quem não está liberado.</p>'
     + '<label>Mensagem</label><textarea id="mm" rows="3"></textarea><label>Previsão de volta (opcional)</label><input class="ip" id="mv" maxlength="80" placeholder="Ex.: Hoje às 14:00">'
     + '<h3 style="margin-top:14px">E-mails liberados para teste <span id="nl" style="font-size:12px;color:var(--cinza);font-weight:600"></span></h3><p>Só eles entram com o site fechado (e precisam ter o cartão da Agenda em dia). <b>Coloque o seu e-mail aqui</b> para não ficar de fora.</p>'
@@ -386,6 +389,23 @@ async function telaManutAdm() {
     } catch (e) { document.getElementById(onde === "chave" ? "er1" : "er").textContent = e.message; }
   };
   document.getElementById("chave").onclick = () => salva(!fechado, "chave");
+  // compradores que o chat está usando (vêm da Agenda de Ramais)
+  const CORES_P = { amarelo: "#facc15", roxo: "#8b5cf6", rosa: "#f472b6", vermelho: "#ef4444", azul: "#3b82f6" };
+  const mostraComp = r => {
+    if (!document.getElementById("cpLista")) return;
+    document.getElementById("cpInt").value = String(r.intervalo);
+    document.getElementById("cpEm").textContent = !r.ligado ? "A ligação com a Agenda não está configurada no Cloudflare." : r.em ? "Última atualização: " + dataBR(r.em) + ". Quando a Agenda mudar, o chat acompanha sozinho." : "Ainda não recebeu da Agenda. Clique em Atualizar agora.";
+    document.getElementById("cpLista").innerHTML = (r.cores || []).map(c => '<div><span style="width:12px;height:12px;border-radius:50%;flex:none;background:' + (CORES_P[c.cor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()] || "#9ca3af") + '"></span><b>' + esc(c.cor) + "</b>" + (c.pessoas.length ? esc(c.pessoas.join(" e ")) : '<i style="color:#b45309">sem comprador</i>') + "</div>").join("");
+    if (r.erro) document.getElementById("cpEr").textContent = r.erro;
+  };
+  const comp = async corpo => {
+    ["cpOk", "cpEr"].forEach(id => document.getElementById(id).textContent = "");
+    try { const r = await apiAdmBusca("/admin/compradores", corpo); mostraComp(r); if (corpo && corpo.agora && !r.erro) document.getElementById("cpOk").textContent = "Atualizado agora."; if (corpo && corpo.intervalo) document.getElementById("cpOk").textContent = "Tempo salvo."; }
+    catch (e) { document.getElementById("cpEr").textContent = e.message; }
+  };
+  document.getElementById("cpInt").onchange = e => comp({ intervalo: Number(e.target.value) });
+  document.getElementById("cpAgora").onclick = async () => { const b = document.getElementById("cpAgora"); b.disabled = true; b.textContent = "Atualizando..."; await comp({ agora: true }); b.disabled = false; b.textContent = "↻ Atualizar agora"; };
+  comp();
   document.getElementById("sv").onclick = () => salva(fechado, "sv");
   desenhaChave(); desenhaLista();
 }
