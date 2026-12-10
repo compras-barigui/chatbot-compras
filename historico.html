@@ -78,7 +78,7 @@ main{flex:1;display:flex;min-height:0}
 .fotoP{width:72px;height:72px;border-radius:50%;background:#e8ebfa center/cover no-repeat;border:1px solid #c7cdf0;display:grid;place-items:center;font-weight:800;color:var(--azul)}
 .it .mini{width:30px;height:30px;border-radius:50%;background:#e8ebfa center/cover no-repeat;float:left;margin-right:10px;display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--azul)}
 .status{font-size:13px;background:#fff;border:1px solid #e1e5f3;border-radius:10px;padding:10px 12px;line-height:1.7}
-.eu img.anx{display:block;max-width:240px;border-radius:8px;margin-bottom:6px}
+.eu img.anx,.balao img.anx{display:block;max-width:240px;border-radius:8px;margin-bottom:6px}
 /* tela cheia sem rolar a página (todas as resoluções e zoom de 20% a 300%) */
 html,body{overflow:hidden}
 body{height:100vh;height:100dvh}
@@ -156,6 +156,13 @@ body.logado main{background:var(--fundo)}
   #menu .rod{margin:0;border:0;padding:0 6px}
   .area .lista{width:100%}
 }
+.subabas{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.subabas button{all:unset;cursor:pointer;white-space:nowrap;font-size:12px;font-weight:600;padding:5px 9px;border-radius:20px;border:1px solid #d6dbee;color:var(--azul);background:#fff}
+.subabas button.on{background:var(--azul);color:#fff;border-color:var(--azul)}.subabas button i{font-style:normal;opacity:.75;margin-left:4px}
+.it .tags{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}.tag.al{background:#fde2e2;color:#b91c1c}
+body.janela main{background:var(--fundo)}body.janela .ver{display:flex!important;background:var(--fundo)}body.janela #voltar,body.janela #excUma{display:none!important}
+.sis{align-self:center;font-size:12.5px;color:var(--cinza);background:#fff;border:1px solid var(--linha);border-radius:20px;padding:4px 12px;text-align:center}
+.divide{align-self:stretch;text-align:center;font-size:11.5px;font-weight:700;color:var(--cinza);text-transform:uppercase;letter-spacing:.06em;border-top:1px dashed #cfd5ea;padding-top:10px;margin-top:6px}
+.quem{font-size:11.5px;font-weight:700;color:var(--cinza);margin-bottom:3px}
 @media (max-height:430px){#menu{padding:6px 8px}#menu .marca{display:none}#menu .sep{padding:6px 12px 2px}#menu button{padding:5px 10px;font-size:13px}.topo{padding:8px 10px 6px}.topo p{display:none}}
 </style>
 </head>
@@ -267,6 +274,7 @@ let pedidoAtual = 0;
 async function entra() {
   const eu = ++pedidoAtual, md = modo;
   try {
+    if (JAN_T) { await api("?resumo=1"); guardaSenha(); return telaJanela(); }
     const primeira = !document.getElementById("menu");
     if (primeira) { await api("?resumo=1"); guardaSenha(); montaCasca(); }
     marcaMenu(); contadores();
@@ -600,29 +608,58 @@ function formRobo() {
   document.getElementById("rf").onclick = () => { foto = ""; mostra(); };
   document.getElementById("sv").onclick = async () => { try { cfgSup = await apiAdm("/admin/config", { fotoRobo: foto }); document.getElementById("ok").textContent = "Salvo. Aparece no chat na próxima vez que a página abrir."; } catch (e) { document.getElementById("er").textContent = e.message; } };
 }
-let aprend = [];
+let aprend = [], aprAba = "", aprOrdem = [];
+// prioridade das sugestões para analisar: veio de atendimento (alguém precisou de gente) > a IA não soube > pergunta que se repete > resto
+const palavrasDe = t => new Set(String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").match(/[a-z0-9]{4,}/g) || []);
+function prioriza(pend) {
+  const ws = pend.map(a => palavrasDe(a.pergunta));
+  pend.forEach((a, i) => {
+    let rep = 0;
+    ws.forEach((w, j) => { if (i === j || !w.size || !ws[i].size) return; let c = 0; ws[i].forEach(x => { if (w.has(x)) c++; }); if (c / Math.min(w.size, ws[i].size) >= 0.6) rep++; });
+    a._rep = rep;
+    a._pts = (a.origem !== "chat" ? 4 : 0) + (!a.resposta ? 3 : 1) + Math.min(rep, 3) * 2;
+    a._niv = a._pts >= 5 ? "alta" : a._pts >= 3 ? "media" : "baixa";
+  });
+  return pend.sort((a, b) => b._pts - a._pts || (b.origem !== "chat") - (a.origem !== "chat") || b.id - a.id);
+}
 async function telaAprend(sel) {
   aprend = await apiAdm("/admin/aprendizados");
   if (modo !== "aprend") return;
   main.classList.remove("abriu");
-  const pend = aprend.filter(a => a.status === "pendente"), apr = aprend.filter(a => a.status === "aprovado"), ign = aprend.filter(a => a.status === "ignorado");
-  main.innerHTML = '<div class="lista"><div class="topo"><h2>Aprendizados <span>' + pend.length + " para analisar</span></h2><p>A IA lê os atendimentos encerrados e as conversas com ela (20 min depois de paradas) e sugere o que aprender. Só entra no conhecimento o que você aprovar.</p></div>"
-    + '<div id="itens"></div></div><div class="ver"><div class="form" id="painel"><p>Escolha uma sugestão na lista.</p></div></div>';
-  const itens = document.getElementById("itens");
-  if (!aprend.length) itens.innerHTML = '<div class="vazio" style="padding:20px">Ainda não há sugestões.</div>';
-  const origem = a => a.origem === "chat" ? '<span class="orig">💬 conversa Nº ' + a.conversa + "</span>" : '<span class="orig">🙋 atendimento #' + a.atendimento + "</span>";
-  const grupo = (titulo, arr, ic) => {
-    if (!arr.length) return;
-    itens.insertAdjacentHTML("beforeend", '<div class="grupoT">' + titulo + " (" + arr.length + ")</div>");
-    for (const a of arr) {
-      const b = document.createElement("button"); b.className = "it";
-      b.innerHTML = "<b>" + ic + " " + esc(a.pergunta || "") + "</b><small>" + origem(a) + " · " + dataBR(a.data) + "</small>" + (a.motivo ? "<small>" + esc(a.motivo) + "</small>" : "");
-      b.onclick = () => { document.querySelectorAll(".it").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); formAprend(a); };
-      itens.appendChild(b);
-      if (sel === a.id) b.click();
-    }
+  const grupos = {
+    pendente: prioriza(aprend.filter(a => a.status === "pendente")),
+    aprovado: aprend.filter(a => a.status === "aprovado").sort((a, b) => b.id - a.id),
+    ignorado: aprend.filter(a => a.status === "ignorado").sort((a, b) => b.id - a.id)
   };
-  grupo("🟡 Para analisar", pend, "🟡"); grupo("✅ Aprovados", apr, "✅"); grupo("⚪ A IA achou que não ensinam nada", ign, "⚪");
+  if (sel) { const a = aprend.find(x => x.id === sel); if (a && grupos[a.status]) aprAba = a.status; }
+  if (!aprAba || !grupos[aprAba]) aprAba = grupos.pendente.length ? "pendente" : "aprovado";
+  const nomes = { pendente: "🟡 Para analisar", aprovado: "✅ Aprovados", ignorado: "⚪ Não ensinam" };
+  const expl = { pendente: "Em ordem de prioridade: primeiro o que veio do suporte, depois o que a IA não soube e o que mais se repete.", aprovado: "Já fazem parte do conhecimento da IA. Os mais novos primeiro.", ignorado: "A IA achou que não ensinam nada. Confira se quiser aproveitar algum." };
+  main.innerHTML = '<div class="lista"><div class="topo"><h2>Aprendizados <span>' + grupos.pendente.length + " para analisar</span></h2><p>A IA lê os atendimentos encerrados e as conversas com ela (20 min depois de paradas) e sugere o que aprender. Só entra no conhecimento o que você aprovar.</p>"
+    + '<div class="subabas">' + Object.keys(nomes).filter(k => k !== "ignorado" || grupos.ignorado.length).map(k => '<button data-a="' + k + '"' + (k === aprAba ? ' class="on"' : "") + ">" + nomes[k] + "<i>" + grupos[k].length + "</i></button>").join("") + "</div></div>"
+    + '<div class="grupoT" style="text-transform:none;letter-spacing:0;font-weight:500">' + expl[aprAba] + '</div><div id="itens"></div></div><div class="ver"><div class="form" id="painel"><p>Escolha uma sugestão na lista.</p></div></div>';
+  document.querySelectorAll(".subabas button").forEach(b => b.onclick = () => { aprAba = b.dataset.a; telaAprend(); });
+  const itens = document.getElementById("itens"), arr = grupos[aprAba];
+  aprOrdem = arr;
+  if (!arr.length) { itens.innerHTML = '<div class="vazio" style="padding:20px">' + (aprAba === "pendente" ? "Nada para analisar agora. ✅" : "Nada aqui ainda.") + "</div>"; return; }
+  const origem = a => a.origem === "chat" ? '<span class="orig">💬 conversa Nº ' + a.conversa + "</span>" : '<span class="orig">🙋 atendimento #' + a.atendimento + "</span>";
+  const niv = { alta: '<span class="tag al">🔴 Prioridade alta</span>', media: '<span class="tag am">🟠 Média</span>', baixa: '<span class="tag">⚪ Baixa</span>' };
+  const ic = { pendente: "🟡", aprovado: "✅", ignorado: "⚪" }[aprAba];
+  for (const a of arr) {
+    const b = document.createElement("button"); b.className = "it";
+    const tags = aprAba === "pendente" ? '<div class="tags">' + niv[a._niv] + (!a.resposta ? '<span class="tag lr">A IA não soube</span>' : "") + (a._rep ? '<span class="tag az">Parecida com mais ' + a._rep + "</span>" : "") + "</div>" : "";
+    b.innerHTML = "<b>" + ic + " " + esc(a.pergunta || "") + "</b><small>" + origem(a) + " · " + dataBR(a.data) + "</small>" + (a.motivo ? "<small>" + esc(a.motivo) + "</small>" : "") + tags;
+    b.onclick = () => { document.querySelectorAll(".it").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); formAprend(a); };
+    itens.appendChild(b);
+    if (sel === a.id) { b.click(); b.scrollIntoView({ block: "nearest" }); }
+  }
+}
+// abre a conversa (ou o atendimento) numa janela própria, que dá para mover entre monitores e mudar de tamanho
+function abreJanela(tipo, id) {
+  const url = location.pathname + "?janela=" + tipo + "&id=" + id;
+  const w = Math.min(780, screen.availWidth - 40), h = Math.min(920, screen.availHeight - 60);
+  const j = window.open(url, "janela_" + tipo + "_" + id, "popup=yes,width=" + w + ",height=" + h + ",left=" + Math.max(0, window.screenX + window.outerWidth - w - 40) + ",top=" + Math.max(0, window.screenY + 40));
+  if (j) j.focus(); else window.open(url, "_blank");
 }
 function formAprend(a) {
   main.classList.add("abriu");
@@ -631,20 +668,53 @@ function formAprend(a) {
   const de = a.origem === "chat" ? "Veio da conversa Nº " + a.conversa + " com a IA" : "Veio do atendimento #" + a.atendimento;
   const aviso = !a.resposta ? '<p style="color:#8a6200"><b>A IA não sabia a resposta.</b> Escreva abaixo a resposta certa antes de aprovar.</p>' : "";
   p.innerHTML = '<button class="voltar" id="voltar">← Voltar</button><h3>' + tit + "</h3><p>" + de + (a.motivo ? ". " + esc(a.motivo) : "") + ". Você pode ajustar o texto antes de aprovar.</p>" + aviso
-    + (a.origem === "chat" ? '<div class="lin"><button class="bt" id="verConv">💬 Ver a conversa</button></div>' : "")
+    + '<div class="lin"><button class="bt" id="verConv">' + (a.origem === "chat" ? "💬 Ver a conversa" : "🙋 Ver o atendimento") + " (abre em janela)</button></div>"
     + '<label>Pergunta</label><textarea id="ap" rows="2">' + esc(a.pergunta || "") + '</textarea><label>Resposta que a IA vai dar</label><textarea id="ar" rows="6" placeholder="Escreva a resposta certa">' + esc(a.resposta || "") + "</textarea>"
     + '<div class="lin">' + (st === "aprovado" ? '<button class="bt forte" id="b3">Salvar alteração</button><button class="bt ruim" id="b4">Tirar do conhecimento</button>'
       : '<button class="bt forte" id="b1">✅ Aprovar</button><button class="bt ruim" id="b2">Descartar</button>') + '</div><div class="er" id="er"></div>';
   document.getElementById("voltar").onclick = () => main.classList.remove("abriu");
-  const vc = document.getElementById("verConv"); if (vc) vc.onclick = async () => { modo = ""; await entra(); abre(a.conversa); };
+  document.getElementById("verConv").onclick = () => a.origem === "chat" ? abreJanela("conv", a.conversa) : abreJanela("atend", a.atendimento);
   const manda = async status => {
     const resp = document.getElementById("ar").value.trim();
     if (status === "aprovado" && !resp) { document.getElementById("er").textContent = "Escreva a resposta antes de aprovar."; return; }
-    try { await apiAdm("/admin/aprendizados", { id: a.id, status, pergunta: document.getElementById("ap").value.trim(), resposta: resp }); await telaAprend(status === "aprovado" ? a.id : null); }
+    // depois de aprovar ou descartar, já abre a próxima da lista
+    const i = aprOrdem.findIndex(x => x.id === a.id), prox = st === "aprovado" && status === "aprovado" ? a : (aprOrdem[i + 1] || aprOrdem[i - 1]);
+    try { await apiAdm("/admin/aprendizados", { id: a.id, status, pergunta: document.getElementById("ap").value.trim(), resposta: resp }); await telaAprend(prox ? prox.id : null); }
     catch (e) { document.getElementById("er").textContent = e.message; }
   };
   if (st === "aprovado") { document.getElementById("b3").onclick = () => manda("aprovado"); document.getElementById("b4").onclick = () => manda("descartado"); }
   else { document.getElementById("b1").onclick = () => manda("aprovado"); document.getElementById("b2").onclick = () => manda("descartado"); }
+}
+// ===== JANELA SOLTA: só a conversa ou o atendimento =====
+const JAN = new URLSearchParams(location.search), JAN_T = JAN.get("janela"), JAN_ID = Number(JAN.get("id"));
+async function telaJanela() {
+  document.body.classList.add("logado", "janela");
+  main.innerHTML = '<div class="ver"><div id="conv"><div class="carrega"><i></i>Carregando...</div></div></div>';
+  if (JAN_T === "conv") { document.title = "Conversa Nº " + JAN_ID + " · Painel"; return abre(JAN_ID); }
+  document.title = "Atendimento #" + JAN_ID + " · Painel";
+  const ver = main.querySelector(".ver");
+  try {
+    const a = await apiAdmBusca("/admin/atendimento?id=" + JAN_ID);
+    ver.innerHTML = '<div class="cab2"><span class="ini" style="background:' + cor(a.nome) + '">' + esc(iniciais(a.nome)) + "</span><div><b>" + esc(a.nome || "(sem nome)") + "</b><small>Atendimento #" + a.id + " · " + dataBR(a.criado) + (a.atendente ? " · atendido por " + esc(a.atendente) : "") + " · " + esc(a.status || "") + "</small></div></div>"
+      + (a.motivo ? '<div class="resumo" style="margin-top:14px"><div><b>' + esc(a.motivo) + "</b>motivo</div></div>" : "") + '<div id="conv"></div>';
+    const conv = document.getElementById("conv"), imgOk = x => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x || "");
+    if ((a.ia || []).length) {
+      conv.insertAdjacentHTML("beforeend", '<div class="divide">Conversa com a IA antes do suporte</div>');
+      for (const m of a.ia) {
+        const t = String(m.content || m.texto || "");
+        if (m.role === "user") conv.insertAdjacentHTML("beforeend", '<div class="eu">' + esc(t) + "</div>");
+        else conv.insertAdjacentHTML("beforeend", '<div class="bot"><div class="balao">' + formata(t) + "</div></div>");
+      }
+      conv.insertAdjacentHTML("beforeend", '<div class="divide">Atendimento</div>');
+    }
+    for (const m of a.msgs || []) {
+      if (m.autor === "sistema") { conv.insertAdjacentHTML("beforeend", '<div class="sis">' + esc(m.texto || "") + "</div>"); continue; }
+      const im = imgOk(m.imagem) ? '<img class="anx" src="' + m.imagem + '">' : "";
+      if (m.autor === "pessoa") conv.insertAdjacentHTML("beforeend", '<div class="eu">' + im + esc(m.texto || "") + "</div>");
+      else conv.insertAdjacentHTML("beforeend", '<div class="bot"><div class="quem">' + esc(m.nome || "Atendente") + '</div><div class="balao">' + im + esc(m.texto || "").replace(/\n/g, "<br>") + "</div></div>");
+      if (m.data) conv.insertAdjacentHTML("beforeend", '<div class="hora">' + dataBR(m.data) + "</div>");
+    }
+  } catch (e) { ver.innerHTML = '<div id="conv"><div class="vazio">' + esc(e.message) + "</div></div>"; }
 }
 
 document.getElementById("entrar").onclick = () => { senhaAdm = document.getElementById("senhaAdm").value; entra(); };
