@@ -526,7 +526,20 @@ function botoes(caixa, lista) {
   }
   caixa.appendChild(d); rola();
 }
+// [[LINK: agenda]] / [[LINK: calendario]]: botão para abrir a Agenda de Ramais ou o Calendário de Compras (links vêm do servidor)
+function botoesLink(resposta, caixa) {
+  const nomes = { agenda: "📇 Abrir a Agenda de Ramais", calendario: "📅 Abrir o Calendário de Compras" }, feitos = {};
+  const d = document.createElement("div"); d.className = "acoes";
+  for (const m of resposta.matchAll(/\[\[\s*LINK\s*:\s*([a-z]+)\s*\]\]/gi)) {
+    const k = m[1].toLowerCase(), url = cfg.links && cfg.links[k];
+    if (!nomes[k] || !url || feitos[k]) continue; feitos[k] = 1;
+    const b = document.createElement("button"); b.className = "forte"; b.textContent = nomes[k];
+    b.onclick = () => window.open(url, "_blank", "noopener"); d.appendChild(b);
+  }
+  if (d.children.length) { caixa.appendChild(d); rola(); }
+}
 function extras(resposta, balao) {
+  botoesLink(resposta, balao.parentNode);
   if (/\[\[\s*SUPORTE\s*\]\]/i.test(resposta)) { ofereceSup(balao.parentNode); return; }
   const caixa = balao.parentNode, passo = resposta.match(/\[\[PASSO\s*(\d+)\s*\/\s*(\d+)\]\]/i);
   const tut = resposta.match(/\[\[\s*TUTORIAL\s*:\s*([a-z-]+)\s*\]\]/i);
