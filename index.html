@@ -60,6 +60,15 @@ textarea:focus{border-color:#c7cdf0;background:#fff}
 .zoom img{max-width:100%;max-height:100%;border-radius:10px;background:#fff}
 /* botões do passo a passo */
 .acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bot>div:last-child{min-width:0}
+.cards{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px;margin-top:10px;max-width:760px}
+.cardC{background:#fff;border:1px solid var(--borda);border-left:5px solid var(--c);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.cardC .cab{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cardC .cor{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ct);background:var(--c);border-radius:20px;padding:2px 9px}
+.cardC .quem{font-weight:700;font-size:14.5px;color:var(--txt)}.cardC .quem.sem{color:#b45309;font-weight:600;font-size:13.5px}
+.cardC p{margin:0;font-size:13.5px;color:#4b5563;line-height:1.45}
+.cardC .fams{display:flex;flex-wrap:wrap;gap:4px}.cardC .fams span{font-size:11.5px;background:var(--claro);color:var(--azul);border-radius:6px;padding:2px 7px}
+.cardsRod{font-size:13px;color:var(--cinza);margin-top:6px}
 .acoes button{all:unset;cursor:pointer;font-size:14px;font-weight:500;border-radius:10px;padding:9px 15px;border:1px solid #c7cdf0;color:var(--azul);background:#fff}
 .acoes button:hover{border-color:var(--azul);background:var(--claro)}
 .acoes button.forte{background:var(--azul);color:#fff;border-color:var(--azul)}
@@ -538,7 +547,32 @@ function botoesLink(resposta, caixa) {
   }
   if (d.children.length) { caixa.appendChild(d); rola(); }
 }
+// [[COMPRADORES]] (todas as cores) ou [[COMPRADORES: Amarelo]] (só uma): cartões coloridos com os dados da Agenda
+const CORES_C = { amarelo: ["#facc15", "#713f12"], roxo: ["#8b5cf6", "#fff"], rosa: ["#f472b6", "#fff"], vermelho: ["#ef4444", "#fff"], azul: ["#3b82f6", "#fff"], verde: ["#22c55e", "#fff"], laranja: ["#f97316", "#fff"], cinza: ["#9ca3af", "#fff"] };
+const FIXOS_C = [{ cor: "Cinza", pessoas: ["Outros ADM (Maria Vitoria e Gabriel)"], resumo: "Serviços de manutenção predial, principalmente segurança e CFTV.", familias: [] }, { cor: "Seminovos", pessoas: ["William e Luiz"], resumo: "Peças de veículos seminovos (Compras Diretas).", familias: [] }];
+const semAcento = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+function cartoesCompradores(resposta, caixa) {
+  const m = resposta.match(/\[\[\s*COMPRADORES\s*(?::\s*([^\]]+))?\]\]/i);
+  if (!m || !(cfg.compradores || []).length) return;
+  const filtro = m[1] ? m[1].split(/\s*(?:,|\/|\be\b)\s*/).map(semAcento).filter(Boolean) : null;
+  let lista = cfg.compradores.concat(FIXOS_C);
+  if (filtro) lista = lista.filter(c => filtro.includes(semAcento(c.cor)));
+  if (!lista.length) return;
+  const d = document.createElement("div"); d.className = "cards";
+  for (const c of lista) {
+    const [hex, txt] = CORES_C[semAcento(c.cor)] || ["#27348b", "#fff"];
+    const fams = c.familias.slice(0, 6).map(f => "<span>" + esc(f) + "</span>").join("") + (c.familias.length > 6 ? "<span>+" + (c.familias.length - 6) + "</span>" : "");
+    const k = document.createElement("div"); k.className = "cardC"; k.style.setProperty("--c", hex); k.style.setProperty("--ct", txt);
+    k.innerHTML = '<div class="cab"><span class="cor">' + esc(c.cor) + "</span>" + (c.pessoas.length ? '<span class="quem">' + esc(c.pessoas.join(" e ")) + "</span>" : '<span class="quem sem">Sem comprador definido</span>') + "</div>"
+      + (c.resumo ? "<p>" + esc(c.resumo) + "</p>" : "") + (fams ? '<div class="fams">' + fams + "</div>" : "");
+    d.appendChild(k);
+  }
+  caixa.appendChild(d);
+  if (!filtro) caixa.insertAdjacentHTML("beforeend", '<div class="cardsRod">O comprador é definido pelo grupo do item. Me diga o item que eu falo de quem é.</div>');
+  rola();
+}
 function extras(resposta, balao) {
+  cartoesCompradores(resposta, balao.parentNode);
   botoesLink(resposta, balao.parentNode);
   if (/\[\[\s*SUPORTE\s*\]\]/i.test(resposta)) { ofereceSup(balao.parentNode); return; }
   const caixa = balao.parentNode, passo = resposta.match(/\[\[PASSO\s*(\d+)\s*\/\s*(\d+)\]\]/i);
