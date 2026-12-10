@@ -157,7 +157,8 @@ body.logado main{background:var(--fundo)}
   .area .lista{width:100%}
 }
 .subabas{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.subabas button{all:unset;cursor:pointer;white-space:nowrap;font-size:12px;font-weight:600;padding:5px 9px;border-radius:20px;border:1px solid #d6dbee;color:var(--azul);background:#fff}
-.subabas button.on{background:var(--azul);color:#fff;border-color:var(--azul)}.subabas button i{font-style:normal;opacity:.75;margin-left:4px}
+.subabas button.on{background:var(--azul);color:#fff;border-color:var(--azul)}
+.subabas.orig{margin-top:8px;border-bottom:1px solid var(--linha);gap:0;flex-wrap:nowrap}.subabas.orig button{border:0;border-radius:0;background:none;padding:8px 12px;font-size:13px;color:var(--cinza);box-shadow:inset 0 -2px 0 transparent}.subabas.orig button.on{background:none;color:var(--azul);box-shadow:inset 0 -3px 0 var(--azul)}.subabas .pend{background:var(--amarelo);color:var(--azul2);border-radius:20px;padding:0 6px;font-size:11px;margin-left:4px}.subabas button i{font-style:normal;opacity:.75;margin-left:4px}
 .it .tags{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}.tag.al{background:#fde2e2;color:#b91c1c}
 body.janela main{background:var(--fundo)}body.janela .ver{display:flex!important;background:var(--fundo)}body.janela #voltar,body.janela #excUma{display:none!important}
 .sis{align-self:center;font-size:12.5px;color:var(--cinza);background:#fff;border:1px solid var(--linha);border-radius:20px;padding:4px 12px;text-align:center}
@@ -267,7 +268,7 @@ function marcaMenu() {
 function contadores() {
   api("?resumo=1").then(r => {
     const p = (id, n) => { const e = document.getElementById(id); if (e) e.textContent = n ? n : ""; };
-    p("nH", r.historico); p("nL", r.lixeira); p("nS", r.suporte); p("nP", r.aprend); p("nA", r.acessos);
+    resumo = r; p("nH", r.historico); p("nL", r.lixeira); p("nS", r.suporte); p("nP", r.aprend); p("nA", r.acessos);
   }).catch(() => {});
 }
 let pedidoAtual = 0;
@@ -282,6 +283,7 @@ async function entra() {
     main.innerHTML = '<div class="carrega"><i></i>Carregando...</div>';
     const ainda = () => eu === pedidoAtual && md === modo;
     if (md === "suporte") { if (ainda()) await telaSuporte(); return; }
+    if (md === "" && histAba === "atend") { if (ainda()) await telaHistAtend(); return; }
     if (md === "aprend") { if (ainda()) await telaAprend(); return; }
     if (md === "robo") { if (ainda()) await telaRobo(); return; }
     if (md === "acessos") { if (ainda()) await telaAcessos(); return; }
@@ -299,6 +301,7 @@ function tela() {
   main.classList.remove("abriu");
   const fil = [["", "Todas"], ["print", "📎 Com print"], ["suporte", "🙋 Pediu suporte"], ["tutorial", "📋 Tutorial"]];
   main.innerHTML = '<div class="lista"><div class="topo"><h2>' + (modo ? "Lixeira" : "Histórico") + " <span>" + lista.length + " conversa" + (lista.length === 1 ? "" : "s") + "</span></h2>"
+    + (modo ? "" : subabasHist())
     + "<p>" + (modo ? "Excluídas ou que saíram das 15 mais recentes. Somem de vez 7 dias depois de entrar aqui." : "As 15 mais recentes. As mais antigas vão para a lixeira sozinhas.") + "</p>"
     + '<input id="busca" placeholder="🔍 Buscar por nome ou pergunta..." value="' + esc(buscaTxt) + '">'
     + '<div class="filtros">' + fil.map(([k, t]) => '<button data-f="' + k + '"' + (k === filtroTag ? ' class="on"' : "") + ">" + t + "</button>").join("")
@@ -307,6 +310,7 @@ function tela() {
   document.getElementById("busca").oninput = e => { buscaTxt = e.target.value; desenha(buscaTxt); };
   document.querySelectorAll(".filtros button[data-f]").forEach(b => b.onclick = () => { filtroTag = b.dataset.f; document.querySelectorAll(".filtros button[data-f]").forEach(x => x.classList.toggle("on", x === b)); desenha(buscaTxt); });
   const et = document.getElementById("excTudo"); if (et) et.onclick = () => exclui(null);
+  ligaSubabasHist();
   desenha(buscaTxt);
 }
 function telaFaq() {
@@ -333,7 +337,73 @@ function telaFaq() {
     itens.appendChild(b);
   });
 }
-let buscaTxt = "", filtroTag = "";
+
+// ===== HISTÓRICO: abas "Conversas com a IA" e "Suporte" =====
+function subabasHist() {
+  const n = k => (k in resumo ? "<i>" + resumo[k] + "</i>" : "");
+  return '<div class="subabas orig" style="margin-bottom:8px"><button data-h="conv"' + (histAba === "conv" ? ' class="on"' : "") + ">💬 Conversas com a IA" + n("historico") + '</button><button data-h="atend"' + (histAba === "atend" ? ' class="on"' : "") + ">🙋 Suporte" + n("atendimentos") + "</button></div>";
+}
+function ligaSubabasHist() { document.querySelectorAll(".subabas button[data-h]").forEach(b => b.onclick = () => { if (histAba === b.dataset.h) return; histAba = b.dataset.h; entra(); }); }
+let atendLista = [], buscaAt = "";
+async function telaHistAtend() {
+  atendLista = await apiAdm("/admin/atendimentos");
+  if (modo !== "" || histAba !== "atend") return;
+  main.classList.remove("abriu");
+  main.innerHTML = '<div class="lista"><div class="topo"><h2>Histórico <span>' + atendLista.length + " atendimento" + (atendLista.length === 1 ? "" : "s") + "</span></h2>" + subabasHist()
+    + "<p>Conversas das pessoas com os atendentes do suporte.</p>"
+    + '<input id="busca" placeholder="🔍 Buscar por nome ou motivo..." value="' + esc(buscaAt) + '"></div>'
+    + '<div id="itens"></div></div><div class="ver"><div id="conv"><div class="vazio">Escolha um atendimento na lista.</div></div></div>';
+  ligaSubabasHist();
+  document.getElementById("busca").oninput = e => { buscaAt = e.target.value; desenhaAt(); };
+  desenhaAt();
+}
+function desenhaAt() {
+  const f = buscaAt.toLowerCase(), itens = document.getElementById("itens"); itens.innerHTML = "";
+  const vis = atendLista.filter(a => !f || ((a.nome || "") + " " + (a.motivo || "")).toLowerCase().includes(f));
+  if (!vis.length) itens.innerHTML = '<div class="vazio" style="padding:20px">' + (f ? "Nada encontrado." : "Nenhum atendimento ainda.") + "</div>";
+  const st = { fila: '<span class="tag lr">Na fila</span>', atendendo: '<span class="tag am">Em atendimento</span>', encerrado: '<span class="tag vd">Encerrado</span>' };
+  let ultimoDia = "";
+  for (const a of vis) {
+    const dia = diaTxt(a.atualizado || a.criado);
+    if (dia !== ultimoDia) { itens.insertAdjacentHTML("beforeend", '<div class="dia">' + esc(dia) + "</div>"); ultimoDia = dia; }
+    const b = document.createElement("button"); b.className = "cc";
+    b.innerHTML = '<span class="ini" style="background:' + cor(a.nome) + '">' + esc(iniciais(a.nome)) + '</span><div class="t"><div class="l1"><b>' + esc(a.nome || "(sem nome)") + "</b><time>" + horaBR(a.atualizado || a.criado) + '</time></div><div class="l2">' + esc(a.motivo || "—") + '</div><div class="l3">'
+      + (st[a.status] || "") + '<span class="tag az">' + (a.qtd || 0) + " mensage" + (a.qtd === 1 ? "m" : "ns") + "</span>" + (a.atendente ? '<span class="tag">' + esc(a.atendente) + "</span>" : "") + '<span class="tag">#' + a.id + "</span></div></div>";
+    b.onclick = () => { document.querySelectorAll(".cc").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); verAtend(a.id, document.querySelector(".ver")); };
+    itens.appendChild(b);
+  }
+}
+// mostra um atendimento inteiro (no painel ou na janela solta)
+async function verAtend(id, ver) {
+  main.classList.add("abriu");
+  ver.innerHTML = '<div id="conv"><div class="carrega"><i></i>Carregando...</div></div>';
+  try {
+    const a = await apiAdm("/admin/atendimento?id=" + id);
+    ver.innerHTML = '<div class="cab2"><button class="voltar" id="voltar">← Voltar</button><span class="ini" style="background:' + cor(a.nome) + '">' + esc(iniciais(a.nome)) + "</span><div><b>" + esc(a.nome || "(sem nome)") + "</b><small>Atendimento #" + a.id + " · " + dataBR(a.criado) + (a.atendente ? " · atendido por " + esc(a.atendente) : "") + " · " + esc(a.status || "") + "</small></div>"
+      + (document.body.classList.contains("janela") ? "" : '<div class="acs"><button class="bt2" id="janAt">⧉ Abrir em janela</button></div>') + "</div>"
+      + (a.motivo ? '<div class="resumo" style="margin-top:14px"><div><b>' + esc(a.motivo) + "</b>motivo</div></div>" : "") + '<div id="conv"></div>';
+    const v = document.getElementById("voltar"); if (v) v.onclick = () => main.classList.remove("abriu");
+    const j = document.getElementById("janAt"); if (j) j.onclick = () => abreJanela("atend", a.id);
+    const conv = ver.querySelector("#conv"), imgOk = x => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x || "");
+    if ((a.ia || []).length) {
+      conv.insertAdjacentHTML("beforeend", '<div class="divide">Conversa com a IA antes do suporte</div>');
+      for (const m of a.ia) {
+        const t = String(m.content || m.texto || "");
+        if (m.role === "user") conv.insertAdjacentHTML("beforeend", '<div class="eu">' + esc(t) + "</div>");
+        else conv.insertAdjacentHTML("beforeend", '<div class="bot"><div class="balao">' + formata(t) + "</div></div>");
+      }
+      conv.insertAdjacentHTML("beforeend", '<div class="divide">Atendimento</div>');
+    }
+    for (const m of a.msgs || []) {
+      if (m.autor === "sistema") { conv.insertAdjacentHTML("beforeend", '<div class="sis">' + esc(m.texto || "") + "</div>"); continue; }
+      const im = imgOk(m.imagem) ? '<img class="anx" src="' + m.imagem + '">' : "";
+      if (m.autor === "pessoa") conv.insertAdjacentHTML("beforeend", '<div class="eu">' + im + esc(m.texto || "") + "</div>");
+      else conv.insertAdjacentHTML("beforeend", '<div class="bot"><div class="quem">' + esc(m.nome || "Atendente") + '</div><div class="balao">' + im + esc(m.texto || "").replace(/\n/g, "<br>") + "</div></div>");
+      if (m.data) conv.insertAdjacentHTML("beforeend", '<div class="hora">' + dataBR(m.data) + "</div>");
+    }
+  } catch (e) { ver.innerHTML = '<div id="conv"><div class="vazio">' + esc(e.message) + "</div></div>"; }
+}
+let buscaTxt = "", filtroTag = "", histAba = "conv", resumo = {};
 const CORES = ["#4f63d2", "#d9822b", "#2e9d6a", "#9b51c9", "#c94f6d", "#1f8fa8", "#8a6d1f", "#5b6b8c"];
 function iniciais(nome) { const p = String(nome || "?").trim().split(/\s+/); return ((p[0] || "?")[0] + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase(); }
 function cor(nome) { let h = 0; for (const ch of String(nome || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return CORES[h % CORES.length]; }
@@ -388,10 +458,11 @@ async function abre(n) {
     const assunto = (todo.match(/\[\[\s*ASSUNTO\s*:\s*([^\]]+)\]\]/i)?.[1] || "—").trim();
     const min = Math.max(1, Math.round((new Date(c.atualizado) - new Date(c.inicio)) / 60000));
     ver.innerHTML = '<div class="cab2"><button class="voltar" id="voltar">← Voltar</button><span class="ini" style="background:' + cor(c.nome) + '">' + esc(iniciais(c.nome)) + "</span><div><b>" + esc(c.nome || "(sem nome)") + "</b><small>Histórico Nº " + c.num + " · " + dataBR(c.inicio) + " · " + c.qtd + " pergunta(s)</small></div>"
-      + '<div class="acs"><button class="bt2" id="baixa">⬇ Baixar</button><button class="bt2 rm" id="excUma">🗑 ' + (modo ? "Apagar de vez" : "Excluir") + "</button></div></div>"
+      + '<div class="acs">' + (document.body.classList.contains("janela") ? "" : '<button class="bt2" id="janC">⧉ Abrir em janela</button>') + '<button class="bt2" id="baixa">⬇ Baixar</button><button class="bt2 rm" id="excUma">🗑 ' + (modo ? "Apagar de vez" : "Excluir") + "</button></div></div>"
       + '<div id="conv"></div><div class="resumo"><div><b>' + c.qtd + "</b>pergunta(s)</div><div><b>" + esc(assunto) + "</b>assunto</div><div><b>" + (/\[\[SUPORTE\]\]/.test(todo) ? "Sim" : "Não") + "</b>suporte oferecido</div><div><b>" + (min < 60 ? min + " min" : Math.round(min / 60) + " h") + "</b>duração</div></div>";
     document.getElementById("voltar").onclick = () => main.classList.remove("abriu");
     document.getElementById("excUma").onclick = () => exclui(c.num);
+    const jc = document.getElementById("janC"); if (jc) jc.onclick = () => abreJanela("conv", c.num);
     document.getElementById("baixa").onclick = () => {
       const txt = "Histórico Nº " + c.num + " · " + (c.nome || "") + " · " + dataBR(c.inicio) + "\n\n" + ms.map(m => (m.role === "user" ? (c.nome || "Pessoa") : "Assistente") + (m.hora ? " (" + dataBR(m.hora) + ")" : "") + ":\n" + String(m.content || "").replace(/\[\[[^\]]*\]\]/g, "").trim()).join("\n\n");
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" })); a.download = "historico-" + c.num + ".txt"; a.click();
@@ -608,7 +679,7 @@ function formRobo() {
   document.getElementById("rf").onclick = () => { foto = ""; mostra(); };
   document.getElementById("sv").onclick = async () => { try { cfgSup = await apiAdm("/admin/config", { fotoRobo: foto }); document.getElementById("ok").textContent = "Salvo. Aparece no chat na próxima vez que a página abrir."; } catch (e) { document.getElementById("er").textContent = e.message; } };
 }
-let aprend = [], aprAba = "", aprOrdem = [];
+let aprend = [], aprAba = "", aprOrdem = [], aprOrig = "";
 // prioridade das sugestões para analisar: veio de atendimento (alguém precisou de gente) > a IA não soube > pergunta que se repete > resto
 const palavrasDe = t => new Set(String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").match(/[a-z0-9]{4,}/g) || []);
 function prioriza(pend) {
@@ -626,19 +697,28 @@ async function telaAprend(sel) {
   aprend = await apiAdm("/admin/aprendizados");
   if (modo !== "aprend") return;
   main.classList.remove("abriu");
+  // separa por origem: conversas com a IA x atendimentos do suporte
+  const deOnde = a => a.origem === "chat" ? "chat" : "suporte";
+  const pendDe = o => aprend.filter(a => deOnde(a) === o && a.status === "pendente").length;
+  if (sel) { const a = aprend.find(x => x.id === sel); if (a) aprOrig = deOnde(a); }
+  if (!aprOrig) aprOrig = pendDe("suporte") || !pendDe("chat") ? "suporte" : "chat";
+  const daOrig = aprend.filter(a => deOnde(a) === aprOrig);
   const grupos = {
-    pendente: prioriza(aprend.filter(a => a.status === "pendente")),
-    aprovado: aprend.filter(a => a.status === "aprovado").sort((a, b) => b.id - a.id),
-    ignorado: aprend.filter(a => a.status === "ignorado").sort((a, b) => b.id - a.id)
+    pendente: prioriza(daOrig.filter(a => a.status === "pendente")),
+    aprovado: daOrig.filter(a => a.status === "aprovado").sort((a, b) => b.id - a.id),
+    ignorado: daOrig.filter(a => a.status === "ignorado").sort((a, b) => b.id - a.id)
   };
   if (sel) { const a = aprend.find(x => x.id === sel); if (a && grupos[a.status]) aprAba = a.status; }
   if (!aprAba || !grupos[aprAba]) aprAba = grupos.pendente.length ? "pendente" : "aprovado";
   const nomes = { pendente: "🟡 Para analisar", aprovado: "✅ Aprovados", ignorado: "⚪ Não ensinam" };
-  const expl = { pendente: "Em ordem de prioridade: primeiro o que veio do suporte, depois o que a IA não soube e o que mais se repete.", aprovado: "Já fazem parte do conhecimento da IA. Os mais novos primeiro.", ignorado: "A IA achou que não ensinam nada. Confira se quiser aproveitar algum." };
-  main.innerHTML = '<div class="lista"><div class="topo"><h2>Aprendizados <span>' + grupos.pendente.length + " para analisar</span></h2><p>A IA lê os atendimentos encerrados e as conversas com ela (20 min depois de paradas) e sugere o que aprender. Só entra no conhecimento o que você aprovar.</p>"
+  const expl = { pendente: "Em ordem de prioridade: " + (aprOrig === "chat" ? "primeiro o que a IA não soube, depois o que mais se repete." : "primeiro o que a IA não soube e o que mais se repete."), aprovado: "Já fazem parte do conhecimento da IA. Os mais novos primeiro.", ignorado: "A IA achou que não ensinam nada. Confira se quiser aproveitar algum." };
+  const totPend = aprend.filter(a => a.status === "pendente").length;
+  main.innerHTML = '<div class="lista"><div class="topo"><h2>Aprendizados <span>' + totPend + " para analisar</span></h2><p>A IA lê os atendimentos encerrados e as conversas com ela (20 min depois de paradas) e sugere o que aprender. Só entra no conhecimento o que você aprovar.</p>"
+    + '<div class="subabas orig">' + [["chat", "💬 Conversas com a IA"], ["suporte", "🙋 Suporte"]].map(([k, t]) => '<button data-o="' + k + '"' + (k === aprOrig ? ' class="on"' : "") + ">" + t + (pendDe(k) ? ' <b class="pend">' + pendDe(k) + "</b>" : "") + "</button>").join("") + "</div>"
     + '<div class="subabas">' + Object.keys(nomes).filter(k => k !== "ignorado" || grupos.ignorado.length).map(k => '<button data-a="' + k + '"' + (k === aprAba ? ' class="on"' : "") + ">" + nomes[k] + "<i>" + grupos[k].length + "</i></button>").join("") + "</div></div>"
     + '<div class="grupoT" style="text-transform:none;letter-spacing:0;font-weight:500">' + expl[aprAba] + '</div><div id="itens"></div></div><div class="ver"><div class="form" id="painel"><p>Escolha uma sugestão na lista.</p></div></div>';
-  document.querySelectorAll(".subabas button").forEach(b => b.onclick = () => { aprAba = b.dataset.a; telaAprend(); });
+  document.querySelectorAll(".subabas button[data-a]").forEach(b => b.onclick = () => { aprAba = b.dataset.a; telaAprend(); });
+  document.querySelectorAll(".subabas button[data-o]").forEach(b => b.onclick = () => { if (aprOrig === b.dataset.o) return; aprOrig = b.dataset.o; aprAba = ""; telaAprend(); });
   const itens = document.getElementById("itens"), arr = grupos[aprAba];
   aprOrdem = arr;
   if (!arr.length) { itens.innerHTML = '<div class="vazio" style="padding:20px">' + (aprAba === "pendente" ? "Nada para analisar agora. ✅" : "Nada aqui ainda.") + "</div>"; return; }
@@ -692,29 +772,7 @@ async function telaJanela() {
   main.innerHTML = '<div class="ver"><div id="conv"><div class="carrega"><i></i>Carregando...</div></div></div>';
   if (JAN_T === "conv") { document.title = "Conversa Nº " + JAN_ID + " · Painel"; return abre(JAN_ID); }
   document.title = "Atendimento #" + JAN_ID + " · Painel";
-  const ver = main.querySelector(".ver");
-  try {
-    const a = await apiAdmBusca("/admin/atendimento?id=" + JAN_ID);
-    ver.innerHTML = '<div class="cab2"><span class="ini" style="background:' + cor(a.nome) + '">' + esc(iniciais(a.nome)) + "</span><div><b>" + esc(a.nome || "(sem nome)") + "</b><small>Atendimento #" + a.id + " · " + dataBR(a.criado) + (a.atendente ? " · atendido por " + esc(a.atendente) : "") + " · " + esc(a.status || "") + "</small></div></div>"
-      + (a.motivo ? '<div class="resumo" style="margin-top:14px"><div><b>' + esc(a.motivo) + "</b>motivo</div></div>" : "") + '<div id="conv"></div>';
-    const conv = document.getElementById("conv"), imgOk = x => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x || "");
-    if ((a.ia || []).length) {
-      conv.insertAdjacentHTML("beforeend", '<div class="divide">Conversa com a IA antes do suporte</div>');
-      for (const m of a.ia) {
-        const t = String(m.content || m.texto || "");
-        if (m.role === "user") conv.insertAdjacentHTML("beforeend", '<div class="eu">' + esc(t) + "</div>");
-        else conv.insertAdjacentHTML("beforeend", '<div class="bot"><div class="balao">' + formata(t) + "</div></div>");
-      }
-      conv.insertAdjacentHTML("beforeend", '<div class="divide">Atendimento</div>');
-    }
-    for (const m of a.msgs || []) {
-      if (m.autor === "sistema") { conv.insertAdjacentHTML("beforeend", '<div class="sis">' + esc(m.texto || "") + "</div>"); continue; }
-      const im = imgOk(m.imagem) ? '<img class="anx" src="' + m.imagem + '">' : "";
-      if (m.autor === "pessoa") conv.insertAdjacentHTML("beforeend", '<div class="eu">' + im + esc(m.texto || "") + "</div>");
-      else conv.insertAdjacentHTML("beforeend", '<div class="bot"><div class="quem">' + esc(m.nome || "Atendente") + '</div><div class="balao">' + im + esc(m.texto || "").replace(/\n/g, "<br>") + "</div></div>");
-      if (m.data) conv.insertAdjacentHTML("beforeend", '<div class="hora">' + dataBR(m.data) + "</div>");
-    }
-  } catch (e) { ver.innerHTML = '<div id="conv"><div class="vazio">' + esc(e.message) + "</div></div>"; }
+  return verAtend(JAN_ID, main.querySelector(".ver"));
 }
 
 document.getElementById("entrar").onclick = () => { senhaAdm = document.getElementById("senhaAdm").value; entra(); };
