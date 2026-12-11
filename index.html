@@ -578,11 +578,12 @@ function extras(resposta, balao) {
   const caixa = balao.parentNode, passo = resposta.match(/\[\[PASSO\s*(\d+)\s*\/\s*(\d+)\]\]/i);
   const tut = resposta.match(/\[\[\s*TUTORIAL\s*:\s*([a-z-]+)\s*\]\]/i);
   if (tut && TUTORIAIS[tut[1].toLowerCase()]) {
-    const id = tut[1].toLowerCase(); tutAtual = null; barra.classList.remove("on");
-    const d = document.createElement("div"); d.className = "acoes";
-    const b1 = document.createElement("button"); b1.className = "forte"; b1.textContent = "👣 Passo a passo"; b1.onclick = () => mostraTutorial(id, "passo", 1);
-    const b2 = document.createElement("button"); b2.textContent = "📋 Tudo de uma vez"; b2.onclick = () => mostraTutorial(id, "tudo");
-    d.append(b1, b2); caixa.appendChild(d); rola(); return;
+    const id = tut[1].toLowerCase(), tu = TUTORIAIS[id]; tutAtual = null; barra.classList.remove("on");
+    // mostra o tutorial inteiro, com os prints, direto no mesmo balão (sem botões de escolha)
+    const texto = "**" + tu.titulo + "**\n" + tu.passos.map((p, i) => "**" + (i + 1) + ".** " + textoPasso(p)).join("\n") + "\nSe ficar alguma dúvida, é só perguntar.";
+    balao.insertAdjacentHTML("beforeend", formata(texto));
+    const ult = historico[historico.length - 1]; if (ult && ult.role === "assistant") ult.content += "\n" + texto;
+    rola(); return;
   }
   if (tutAtual) { // dúvida no meio do passo a passo: continua de onde parou
     botoes(caixa, []); const d = caixa.lastChild; const b = document.createElement("button"); b.className = "forte"; b.textContent = "Continuar no passo " + (tutAtual.n + 1) + " ➜";
@@ -590,7 +591,7 @@ function extras(resposta, balao) {
   }
   barra.classList.remove("on");
   if (/\[\[ESCOLHA\]\]/i.test(resposta)) {
-    botoes(caixa, [["👣 Passo a passo", "Quero ajuda passo a passo.", true], ["📋 Tudo de uma vez", PEDE_TUDO]]);
+    // sem botões "Passo a passo" / "Tudo de uma vez" (pedido do Juliano)
   } else if (passo) {
     const n = +passo[1], total = +passo[2];
     balao.insertAdjacentHTML("afterbegin", '<span class="etapa">Passo ' + n + " de " + total + "</span>");
