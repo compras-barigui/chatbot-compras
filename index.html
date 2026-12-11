@@ -262,7 +262,17 @@ for (const [ic, q, curto] of RAPIDAS) {
 function hora() { return new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); }
 function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 // transforma o texto da resposta (negrito, listas) em HTML
+// "comprador" não tem gênero: troca "compradora" por "comprador" (com o artigo), mesmo quando o texto chega aos pedaços
+function semGeneroComprador(t) {
+  const cap = (orig, novo) => orig[0] !== orig[0].toLowerCase() ? novo[0].toUpperCase() + novo.slice(1) : novo;
+  return String(t)
+    .replace(/\b(pelas|das|nas|às|as|duas|essas|estas|outras) compradoras\b/gi, (m, a) => cap(a, { pelas: "pelos", das: "dos", nas: "nos", "às": "aos", as: "os", duas: "dois", essas: "esses", estas: "estes", outras: "outros" }[a.toLowerCase()] || a) + " compradores")
+    .replace(/\b(pela|da|na|à|a|esta|essa|uma|outra) compradora\b/gi, (m, a) => cap(a, { pela: "pelo", da: "do", na: "no", "à": "ao", a: "o", esta: "este", essa: "esse", uma: "um", outra: "outro" }[a.toLowerCase()] || a) + " comprador")
+    .replace(/\bcompradoras\b/gi, m => m[0] === "C" ? "Compradores" : "compradores")
+    .replace(/\bcompradora\b/gi, m => m[0] === "C" ? "Comprador" : "comprador");
+}
 function formata(txt) {
+  txt = semGeneroComprador(txt);
   // tira as marcas internas ([[ESCOLHA]], [[PASSO 1/4]]) e um pedaço de marca ainda chegando
   txt = txt.replace(/\[\[[^\]]*\]\]/g, "").replace(/\[\[[^\]]*$/, "").replace(/\[$/, "");
   // print no meio da frase: joga para uma linha própria
