@@ -159,7 +159,7 @@ body.logado main{background:var(--fundo)}
 .sw{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--linha);border-radius:14px;padding:16px 18px;width:100%}
 .sw:hover{border-color:#c7cdf0}.sw .tg{width:58px;height:32px;border-radius:20px;background:#16a34a;position:relative;flex:none;transition:background .2s}.sw .tg i{position:absolute;top:3px;left:29px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
 .sw.fe .tg{background:#dc2626}.sw.fe .tg i{left:3px}.sw b{font-size:16px;display:block;color:#166534}.sw.fe b{color:#b91c1c}.sw small{color:var(--cinza);font-size:13px}
-.lt{display:flex;flex-direction:column;gap:6px}.lt div{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--linha);border-radius:10px;padding:8px 12px;font-size:14px;word-break:break-all}.lt div button{all:unset;cursor:pointer;margin-left:auto;color:#b91c1c;font-size:13px;font-weight:600}
+.lt{display:flex;flex-direction:column;gap:6px}.lt div.cpl{word-break:normal;overflow-wrap:normal}.lt div.cpl b{flex:none;min-width:70px;white-space:nowrap}.lt div.cpl .nm{flex:1;min-width:0;width:auto;height:auto;border-radius:0;background:none;overflow-wrap:anywhere}.lt div{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--linha);border-radius:10px;padding:8px 12px;font-size:14px;word-break:break-all}.lt div button{all:unset;cursor:pointer;margin-left:auto;color:#b91c1c;font-size:13px;font-weight:600}
 .form input.ip,.form select.ip{padding:9px 12px;border:1px solid #c7cdf0;border-radius:10px;font:inherit;font-size:14px;min-width:0}
 .subabas{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.subabas button{all:unset;cursor:pointer;white-space:nowrap;font-size:12px;font-weight:600;padding:5px 9px;border-radius:20px;border:1px solid #d6dbee;color:var(--azul);background:#fff}
 .subabas button.on{background:var(--azul);color:#fff;border-color:var(--azul)}
@@ -395,7 +395,7 @@ async function telaManutAdm() {
     if (!document.getElementById("cpLista")) return;
     document.getElementById("cpInt").value = String(r.intervalo);
     document.getElementById("cpEm").textContent = !r.ligado ? "A ligação com a Agenda não está configurada no Cloudflare." : r.em ? "Última atualização: " + dataBR(r.em) + ". Quando a Agenda mudar, o chat acompanha sozinho." : "Ainda não recebeu da Agenda. Clique em Atualizar agora.";
-    document.getElementById("cpLista").innerHTML = (r.cores || []).map(c => '<div><span style="width:12px;height:12px;border-radius:50%;flex:none;background:' + (CORES_P[c.cor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()] || "#9ca3af") + '"></span><b>' + esc(c.cor) + "</b>" + (c.pessoas.length ? esc(c.pessoas.join(" e ")) : '<i style="color:#b45309">sem comprador</i>') + "</div>").join("");
+    document.getElementById("cpLista").innerHTML = (r.cores || []).map(c => '<div class="cpl"><span style="width:12px;height:12px;border-radius:50%;flex:none;background:' + (CORES_P[c.cor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()] || "#9ca3af") + '"></span><b>' + esc(c.cor) + '</b><span class="nm">' + (c.pessoas.length ? esc(c.pessoas.join(" e ")) : '<i style="color:#b45309">sem comprador</i>') + "</span></div>").join("");
     if (r.erro) document.getElementById("cpEr").textContent = r.erro;
   };
   const comp = async corpo => {
